@@ -14,7 +14,15 @@
   // v2 (Value Score): к медиане добавлены MAD (робастный разброс), число
   // аналогов без самого объявления, перцентиль «выгоднее N% похожих» и буква
   // уверенности A/B/C — район+выборка+разброс. Пороги scam/deal НЕ менялись.
+  // v3 (аудит живой ленты 02.12, 53 «скама» из 952 → 5): комнату сравниваем
+  // по цене целиком — площадь у комнат часто площадь всей квартиры (76 м² за
+  // 650 zł), и цена за м² давала ложный «скам». «Подозрительно дёшево» теперь
+  // только когда: ≤ −40%, выборка ≥ SCAM_MIN_N (мелкий район → город), выброс
+  // по MAD (z ≥ SCAM_Z) и это не «жильё в обмен на помощь». Иначе — «находка».
   var MIN_GROUP = 6;          // меньше — медиана шумная, не судим
+  var SCAM_MIN_N = 10;        // на меньшей выборке не обвиняем объявление
+  var SCAM_Z = 2.5;           // (медиана − цена) / (1.4826·MAD)
+  var BARTER = /w zamian|za opiek|za pomoc|za darmo|bez op[łl]at/i;
   var _market = null;         // { "city|type[|district]": {med, mad, arr:[{v,id}]} }
 
   function median(arr) {
@@ -28,10 +36,18 @@
     return (l.area && l.area > 0 && l.price > 0) ? l.price / l.area : null;
   }
 
+  // мера сравнения: комната — цена целиком, квартира — цена за м²,
+  // посуточно не судим (цена за ночь/месяц вперемешку)
+  function metric(l) {
+    if (l.type === "short") return null;
+    if (l.type === "room") return l.price > 0 ? +l.price : null;
+    return ppm(l);
+  }
+
   function buildMarket() {
     var groups = {};
     listings.forEach(function (l) {
-      var v = ppm(l);
+      var v = metric(l);
       if (v == null) return;
       var base = l.city + "|" + l.type;
       (groups[base] = groups[base] || []).push({ v: v, id: l.id });
@@ -61,7 +77,7 @@
   function priceVerdict(l) {
     if (!App.live) return null;               // на демо-данных смысла нет
     if (_market == null) buildMarket();
-    var v = ppm(l);
+    var v = metric(l);
     if (v == null) return null;
     var base = l.city + "|" + l.type;
     var g, scope;
@@ -73,9 +89,8 @@
     var med = g.med;
     if (!med) return null;
     var pct = (v - med) / med;
-    var level = pct <= -0.40 ? "scam"
-      : pct <= -0.12 ? "deal"
-      : pct < 0.15 ? "fair" : "above";
+    var level = pct <= -0.12 ? "deal" : pct < 0.15 ? "fair" : "above";
+    if (pct <= -0.40 && scamLike(l, v, g, scope === "district" ? _market[base] : null)) level = "scam";
     var others = 0, pricier = 0;
     g.arr.forEach(function (x) {
       if (x.id !== l.id) { others++; if (x.v > v) pricier++; }
@@ -89,6 +104,19 @@
       n: others, betterPct: others ? Math.round(100 * pricier / others) : null,
       mad: g.mad, conf: conf,
     };
+  }
+
+  // «подозрительно дёшево» — только на надёжной выборке и при явном выбросе
+  function scamLike(l, v, g, cityG) {
+    var text = (l.title || "") + " " + (l.descr || "");
+    if (BARTER.test(text)) return false;
+    if (g.arr.length < SCAM_MIN_N) {
+      if (!cityG || cityG.arr.length < SCAM_MIN_N) return false;
+      g = cityG;
+      if ((v - g.med) / g.med > -0.40) return false;
+    }
+    var z = g.mad ? (g.med - v) / (1.4826 * g.mad) : 0;
+    return z >= SCAM_Z;
   }
 
   // компактный бейдж рядом с ценой (карточка/шторка)
@@ -198,4 +226,5 @@
   App.moveInCost = moveInCost;
   App.dataQuality = dataQuality;
   App.landlordInfo = landlordInfo;
+  App._resetMarket = function () { _market = null; };   // для тестов
 })(window);

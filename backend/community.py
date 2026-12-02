@@ -15,8 +15,15 @@ SCAM_MAX_PCT = -0.40      # дешевле на ≥40% — типичная пр
 
 
 def _ppm(l: dict) -> float | None:
+    """Мера сравнения, как metric() в webapp/js/price.js: комната — цена
+    целиком (её площадь часто = площадь всей квартиры), квартира — цена за м²,
+    посуточное не судим."""
     area, price = l.get("area"), l.get("price")
-    if not area or not price or area <= 0 or price <= 0:
+    if l.get("type") == "short" or not price or price <= 0:
+        return None
+    if l.get("type") == "room":
+        return float(price)
+    if not area or area <= 0:
         return None
     return price / area
 
