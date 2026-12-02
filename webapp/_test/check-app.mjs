@@ -151,6 +151,33 @@ ok(App.aiAvailable() === false, "AI недоступен вне Telegram");
   ok(vv.conf === "B", "v2: район с выборкой 10 и малым разбросом = B");
   ok(typeof vv.mad === "number" && vv.mad > 0, "v2: MAD посчитан");
 
+  // v3: комнаты по цене, «скам» только на выборке ≥10 + выброс по MAD, без бартера
+  {
+    const keep = App.listings.slice();
+    const mk = (id, o) => Object.assign({ id, city: "lodz", district: "Polesie", type: "long", area: 50 }, o);
+    App.listings.length = 0;
+    for (let i = 0; i < 12; i++) App.listings.push(mk("f" + i, { price: 2800 + i * 20 }));
+    for (let i = 0; i < 7; i++) App.listings.push(mk("r" + i, { type: "room", area: 12, price: 900 + i * 10 }));
+    const bigRoom = mk("big", { type: "room", area: 76, price: 950 });   // площадь всей квартиры
+    const cheapFlat = mk("cf", { price: 1400 });                          // −50%, выборка 12
+    const barter = mk("bt", { price: 1000, title: "Mieszkanie w zamian za opiekę" });
+    App.listings.push(bigRoom, cheapFlat, barter);
+    App._resetMarket();
+    const vr = App.priceVerdict(bigRoom);
+    ok(vr && vr.level !== "scam" && vr.level !== "deal", "v3: комната 76 м² за 950 zł — не скам (сравнение по цене)");
+    ok(App.priceVerdict(cheapFlat).level === "scam", "v3: −50% на выборке 12 и выброс = скам");
+    ok(App.priceVerdict(barter).level === "deal", "v3: «в обмен на опеку» — не скам");
+    ok(App.priceVerdict(mk("sh", { type: "short", price: 100 })) === null, "v3: посуточное не судим");
+    // малая выборка (9 комнат вместе с этой) без городской — не обвиняем
+    const cheapRoom = mk("cr", { type: "room", area: 12, price: 300 });
+    App.listings.push(cheapRoom);
+    App._resetMarket();
+    ok(App.priceVerdict(cheapRoom).level === "deal", "v3: выборка <10 — максимум «находка»");
+    App.listings.length = 0;
+    App.listings.push(...keep);
+    App._resetMarket();
+  }
+
   // карточка-объяснение (I18N-шим возвращает ключи — проверяем по ключам)
   const ed = App.explainData(cheap);
   ok(ed.strengths.some((x) => x.includes("pvDeal")), "explain: дешёвое → ценовой плюс");

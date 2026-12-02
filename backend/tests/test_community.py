@@ -40,6 +40,16 @@ def test_build_market_and_deal_pct():
     assert community.deal_pct(scammy, market) is None
 
 
+def test_rooms_compared_by_price_and_short_skipped():
+    # комнаты: площадь часто = вся квартира, поэтому сравниваем цену целиком
+    rooms = [_mk(type_="room", price=1000 + i * 10, area=12) for i in range(6)]
+    market = community.build_market(rooms)
+    big = _mk(type_="room", price=850, area=76)       # -15% по цене, а за м² было бы -80%
+    pct = community.deal_pct(big, market)
+    assert pct is not None and -0.20 < pct < -0.12
+    assert community._ppm(_mk(type_="short", price=200, area=30)) is None
+
+
 def test_deal_pct_prefers_district_over_city():
     # район с медианой выше городской — объявление, «находка» относительно
     # города, может НЕ быть находкой относительно своего района
