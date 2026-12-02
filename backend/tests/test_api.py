@@ -314,6 +314,64 @@ def test_watchdog_age_by_watched_source_not_feed(tmp_path, monkeypatch):
     assert fw.data_age_min() is None
 
 
+async def test_ingest_concurrent_fetchers_keep_newer_source(client, ingest_headers):
+    """02.12 23:34: VPS прочёл ленту (Otodom 22:57), GitHub прислал свежий Otodom,
+    VPS через минуту прислал ленту со старым Otodom — свежий не должен пропасть."""
+    import json as _json
+    import os as _os
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    iso = lambda m: (now - timedelta(minutes=m)).isoformat(timespec="seconds")
+    ts = int(time.time()) * 1000
+
+    def L(i, src):
+        return {"id": "%s-%s" % (src.lower(), i), "source": src, "city": "krakow",
+                "type": "long", "price": 3000, "ts": ts}
+    # GitHub: свежий Otodom (2 мин назад), OLX как был (20 мин)
+    github = {"listings": [L(1, "OLX"), L("new", "Otodom")], "count": 2,
+              "fetched_at": {"olx": iso(20), "otodom": iso(2)},
+              "fetched_parts": {"otodom/krakow/long": iso(2)},
+              "sources": {"olx": {"ok": 1, "errors": 0}, "otodom": {"ok": 1, "errors": 0}}}
+    r = await client.post("/api/listings", headers=ingest_headers, json=github)
+    assert r.status_code == 200
+    # VPS: свежий OLX (сейчас), но Otodom из чтения в начале прогона (40 мин)
+    vps = {"listings": [L(2, "OLX"), L("old", "Otodom")], "count": 2,
+           "fetched_at": {"olx": iso(0), "otodom": iso(40)},
+           "fetched_parts": {"olx/krakow/long": iso(0), "otodom/krakow/long": iso(40)},
+           "sources": {"olx": {"ok": 1, "errors": 0}, "otodom": {"ok": 0, "errors": 0}}}
+    r = await client.post("/api/listings", headers=ingest_headers, json=vps)
+    assert r.status_code == 200
+    d = _json.load(open(_os.environ["LISTINGS_PATH"], encoding="utf-8"))
+    ids = sorted(l["id"] for l in d["listings"])
+    assert ids == ["olx-2", "otodom-new"]                 # OLX от VPS, Otodom от GitHub
+    assert d["fetched_at"]["otodom"] == github["fetched_at"]["otodom"]
+    assert d["fetched_at"]["olx"] == vps["fetched_at"]["olx"]
+    assert d["fetched_parts"]["otodom/krakow/long"] == github["fetched_parts"]["otodom/krakow/long"]
+    assert d["fetched_parts"]["olx/krakow/long"] == vps["fetched_parts"]["olx/krakow/long"]
+    assert d["sources"]["otodom"] == {"ok": 1, "errors": 0}   # без ложного алерта
+    assert d["count"] == 2
+
+
+def test_keep_newer_sources_edge_cases():
+    from datetime import datetime, timedelta, timezone
+    from routers import listings as lr
+    now = datetime(2026, 12, 2, 23, 36, tzinfo=timezone.utc)
+    iso = lambda m: (now - timedelta(minutes=m)).isoformat()
+    cur = {"fetched_at": {"otodom": iso(60), "olx": iso(400)},
+           "listings": [{"id": "otodom-1", "source": "Otodom"}, {"id": "olx-1", "source": "OLX"}]}
+    # формат без fetched_at (ручной POST) — не трогаем
+    p = {"listings": [{"id": "x", "source": "OLX"}]}
+    assert lr._keep_newer_sources(p, cur, now) == [] and p["listings"] == [{"id": "x", "source": "OLX"}]
+    # фетчер выкинул источник: свежий (60 мин) возвращаем, протухший (>6 ч) не воскрешаем
+    p = {"listings": [{"id": "morizon-1", "source": "Morizon"}], "fetched_at": {"morizon": iso(0)}}
+    assert lr._keep_newer_sources(p, cur, now) == ["otodom"]
+    assert sorted(l["id"] for l in p["listings"]) == ["morizon-1", "otodom-1"]
+    assert "olx" not in p["fetched_at"]
+    # равные штампы — побеждает присланное
+    p = {"listings": [{"id": "otodom-2", "source": "Otodom"}], "fetched_at": {"otodom": iso(60)}}
+    assert lr._keep_newer_sources(p, cur, now) == []
+
+
 async def test_ai_stats_auth(client, ingest_headers):
     ok = await client.get("/api/ai-stats", headers=ingest_headers)
     assert ok.status_code == 200 and ok.json()["model"]

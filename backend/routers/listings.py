@@ -9,6 +9,7 @@ import hmac
 import json
 import os
 import time
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -39,6 +40,77 @@ def _write_listings(payload: dict):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmp, LISTINGS_PATH)
+
+
+MERGE_TTL_S = 6 * 3600   # как MERGE_TTL_H в tools/fetch-olx.py
+
+
+def _stamp(v):
+    try:
+        ts = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        return ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def _read_current():
+    try:
+        with open(LISTINGS_PATH, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _keep_newer_sources(payload: dict, current: dict | None, now=None) -> list[str]:
+    """Кто собрал источник позже, того и строки. Фетчеров два (VPS: OLX+Morizon,
+    GitHub: Otodom), каждый читает ленту в начале прогона и шлёт её целиком в
+    конце. 02.12 23:34: VPS прочёл ленту, GitHub за это время прислал свежий
+    Otodom, а VPS через минуту затёр его старыми строками из своего чтения.
+    Поэтому под _ingest_lock по fetched_at сравниваем каждый источник с текущим
+    файлом и более свежий берём оттуда: строки, штамп, части, здоровье.
+    Payload без fetched_at (старый формат, ручной POST) не трогаем.
+    Возвращает источники, взятые из текущего файла."""
+    if not current:
+        return []
+    cur_f, pay_f = current.get("fetched_at"), payload.get("fetched_at")
+    if not isinstance(cur_f, dict) or not isinstance(pay_f, dict):
+        return []
+    now = now or datetime.now(timezone.utc)
+    taken = []
+    for src, cur_v in cur_f.items():
+        cur_at = _stamp(cur_v)
+        if cur_at is None:
+            continue
+        pay_at = _stamp(pay_f.get(src))
+        if pay_at is not None:
+            if cur_at <= pay_at:
+                continue
+        elif (now - cur_at).total_seconds() >= MERGE_TTL_S:
+            continue   # фетчер сам выкинул протухший источник — не воскрешаем
+        taken.append(src)
+    if not taken:
+        return []
+    names = set(taken)
+    cur_rows = [l for l in current.get("listings") or []
+                if isinstance(l, dict) and l.get("id")
+                and str(l.get("source", "")).lower() in names]
+    payload["listings"] = [l for l in payload["listings"]
+                           if str(l.get("source", "")).lower() not in names] + cur_rows
+    payload["count"] = len(payload["listings"])
+    pay_f.update({src: cur_f[src] for src in taken})
+    parts = payload.get("fetched_parts") if isinstance(payload.get("fetched_parts"), dict) else {}
+    parts = {k: v for k, v in parts.items() if k.split("/", 1)[0] not in names}
+    cur_parts = current.get("fetched_parts") if isinstance(current.get("fetched_parts"), dict) else {}
+    parts.update({k: v for k, v in cur_parts.items() if k.split("/", 1)[0] in names})
+    if parts:
+        payload["fetched_parts"] = parts
+    cur_health = current.get("sources") if isinstance(current.get("sources"), dict) else {}
+    if isinstance(payload.get("sources"), dict):
+        for src in taken:
+            if isinstance(cur_health.get(src), dict):
+                payload["sources"][src] = cur_health[src]
+    return taken
 
 
 def _record_source_health(sources, now: int) -> list[str]:
@@ -108,6 +180,12 @@ async def ingest(request: Request, x_ingest_token: str = Header("")):
 
     async with _ingest_lock:
         now = int(time.time())
+        # 0) гонка двух фетчеров: более свежий источник из текущего файла
+        taken = _keep_newer_sources(payload, await asyncio.to_thread(_read_current))
+        if taken:
+            listings = payload["listings"]
+            log.info("ingest: kept newer %s from current feed (concurrent fetchers)",
+                     ",".join(sorted(taken)))
         # 1) читаем прошлые снимки (id → последняя цена) ДО записи файла
         with db() as c:
             first_run = c.execute("SELECT COUNT(*) FROM seen").fetchone()[0] == 0
