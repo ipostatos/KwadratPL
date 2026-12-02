@@ -11,6 +11,7 @@ import os
 import time
 
 from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi.responses import FileResponse
 
 import bot as bot_module
 import community as community_module
@@ -64,6 +65,19 @@ def _record_source_health(sources, now: int) -> list[str]:
                          (source, ok, errors, ts, last_ok_ts, alerted_day)
                          VALUES(?,?,?,?,?,?)""", (str(name), ok, err, now, last_ok, alerted))
     return down
+
+
+@router.get("/api/listings/export")
+def export_listings(x_ingest_token: str = Header("")):
+    """Текущая лента для частичного фетчера (Otodom на GitHub): он вливает в неё
+    свои строки и шлёт обратно. Публичный /data/listings.json Caddy отдаёт только
+    с нашим Referer (анти-скрейп), поэтому отдельный вход по ingest-токену."""
+    if not hmac.compare_digest(x_ingest_token, INGEST_TOKEN):
+        raise HTTPException(401, "bad ingest token")
+    if not LISTINGS_PATH.exists():
+        raise HTTPException(404, "no listings yet")
+    return FileResponse(LISTINGS_PATH, media_type="application/json",
+                        headers={"Cache-Control": "no-store"})
 
 
 @router.post("/api/listings")

@@ -1,0 +1,27 @@
+# /etc/systemd/system/kwadratpl-fetch.service — сбор OLX + Morizon с VPS.
+# Запускает таймер kwadratpl-fetch.timer. Логи: journalctl -u kwadratpl-fetch
+[Unit]
+Description=Kwadrat PL fetcher (OLX + Morizon from VPS)
+After=network-online.target kwadratpl-api.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kwadratpl
+Group=kwadratpl
+EnvironmentFile=/opt/kwadratpl/.env
+ExecStart=/bin/sh /opt/kwadratpl/tools/vps-fetch.sh
+TimeoutStartSec=10min
+
+# только читает ленту и шлёт её на 127.0.0.1:4200; писать некуда, кроме своего /tmp
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
