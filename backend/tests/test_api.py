@@ -290,6 +290,30 @@ def test_watchdog_data_age(tmp_path, monkeypatch):
     assert fw.data_age_min() is None
 
 
+def test_watchdog_age_by_watched_source_not_feed(tmp_path, monkeypatch):
+    """02.12: VPS обновлял ленту каждые 20 мин, generated_at свежий — Otodom
+    не собирался 10 ч, и вотчдог молчал. Меряем по fetched_at источника."""
+    import json as _json
+    from datetime import datetime, timedelta, timezone
+    import fetch_watchdog as fw
+    now = datetime.now(timezone.utc)
+    p = tmp_path / "listings.json"
+    monkeypatch.setattr(fw, "LISTINGS_PATH", p)
+    monkeypatch.setattr(fw, "WATCH_SOURCES", ["otodom"])
+
+    def write(fetched):
+        p.write_text(_json.dumps({"generated_at": now.isoformat(), "listings": [],
+                                  "fetched_at": fetched}), encoding="utf-8")
+    write({"olx": now.isoformat(), "otodom": (now - timedelta(hours=5)).isoformat()})
+    age = fw.data_age_min()
+    assert age is not None and 299 < age < 301
+    assert fw.should_dispatch(age, 0.0, 1_000_000.0)
+    write({"olx": now.isoformat(), "otodom": (now - timedelta(minutes=10)).isoformat()})
+    assert fw.data_age_min() < 11
+    write({"olx": now.isoformat()})            # Otodom выпал из штампов совсем
+    assert fw.data_age_min() is None
+
+
 async def test_ai_stats_auth(client, ingest_headers):
     ok = await client.get("/api/ai-stats", headers=ingest_headers)
     assert ok.status_code == 200 and ok.json()["model"]
