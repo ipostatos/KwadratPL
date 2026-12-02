@@ -99,6 +99,10 @@ jobs:
           VPS: ${{ secrets.VPS_HOST }}
         run: |
           SSH="ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes"
+          # pip install здесь НЕ делаем: deploy-ключ заперт фильтром kwadratpl-ci-gate
+          # (только rsync + рестарт), а pip от root по требованиям из CI = выполнение
+          # чужого кода от root. Зависимости ставит deploy-vps.sh; если venv отстал,
+          # backend сам выключает AI (config._ai_sdk_ok) вместо 502 на каждый клик.
           # rsync --delete вместо scp: scp никогда не удаляет файлы на VPS, поэтому
           # файл, удалённый/переименованный в репо, оставался сиротой на проде.
           # webapp/data/listings.json НЕ трогаем — прод-данные обновляет фетчер через

@@ -19,7 +19,23 @@ WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://kwadratpl-46-224-220-94.sslip
 WIDGET_STATE_URL = WEBAPP_URL.rstrip("/") + "/api/widget/state"
 # AI-разбор объявления: включается автоматически при наличии ключа Anthropic.
 # Модель настраивается (по умолчанию Haiku — дёшево для перевода/скам-скоринга).
-AI_ENABLED = bool(os.environ.get("ANTHROPIC_API_KEY"))
+def _ai_sdk_ok() -> bool:
+    """SDK anthropic умеет messages.create(output_config=...) (>=0.77).
+    Старый SDK падает TypeError на КАЖДОМ вызове: тогда AI выключаем целиком
+    (кнопка в Mini App скрыта через /api/health), а не отдаём 502 на клик."""
+    try:
+        import inspect
+        from anthropic.resources.messages import AsyncMessages
+        return "output_config" in inspect.signature(AsyncMessages.create).parameters
+    except Exception:
+        return False
+
+
+AI_ENABLED = bool(os.environ.get("ANTHROPIC_API_KEY")) and _ai_sdk_ok()
+if os.environ.get("ANTHROPIC_API_KEY") and not AI_ENABLED:
+    log.error(
+        "AI выключен: пакет anthropic отсутствует или старше 0.77 (нет output_config). "
+        "Обновите venv: pip install -r backend/requirements.txt")
 ANALYZE_MODEL = os.environ.get("ANALYZE_MODEL", "claude-haiku-4-5")
 AI_DAILY_LIMIT = int(os.environ.get("AI_DAILY_LIMIT", "40"))  # на пользователя, чтобы не жечь бюджет
 # цена модели за 1M токенов (дефолт — Claude Haiku 4.5: $1 вход / $5 выход)

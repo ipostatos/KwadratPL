@@ -163,6 +163,7 @@ async def analyze(request: Request, authorization: str = Header("")):
         f"- scam_flags: 0-4 short warning phrases in {AI_LANG_NAME[lang]} explaining the "
         "risk, empty if none."
     )
+    resp = None   # для лога: stop_reason=max_tokens/refusal → пустой/битый JSON
     try:
         client = _ai_get_client()
         resp = await client.messages.create(
@@ -175,7 +176,12 @@ async def analyze(request: Request, authorization: str = Header("")):
         text = next((b.text for b in resp.content if b.type == "text"), "")
         data = json.loads(text)
     except Exception as e:
-        log.warning("AI analyze failed for %s: %s", lid, e)
+        log.warning(
+            "AI analyze failed listing=%s model=%s error=%s status=%s request_id=%s "
+            "stop_reason=%s msg=%.200r",
+            lid, ANALYZE_MODEL, type(e).__name__, getattr(e, "status_code", None),
+            getattr(e, "request_id", None), getattr(resp, "stop_reason", None), str(e),
+        )
         with db() as c:   # возвращаем зарезервированный слот
             c.execute("UPDATE ai_user_day SET count=MAX(count-1,0) WHERE user_id=? AND day=?",
                       (uid, today))

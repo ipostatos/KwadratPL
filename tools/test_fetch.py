@@ -8,6 +8,7 @@ import os
 import time
 import unittest
 from datetime import datetime, timezone
+from unittest.mock import patch
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("fetch_olx", os.path.join(_HERE, "fetch-olx.py"))
@@ -170,6 +171,26 @@ class TimeTest(unittest.TestCase):
 
 
 class MorizonTest(unittest.TestCase):
+    def test_fetch_supports_standalone_product_and_graph(self):
+        product = {"@type": "Product", "offers": {"offers": [MORIZON_OFFER]}}
+        typed_list = {"@type": ["Product", "Thing"], "offers": {"offers": [MORIZON_OFFER]}}
+        for data in (product, {"@graph": [{"@type": "Organization"}, product]},
+                     [{"@type": "BreadcrumbList"}, product], typed_list,
+                     {"@graph": [product, product]}):   # дубль лота не размножаем
+            with self.subTest(data=data):
+                html = '<script type="application/ld+json">%s</script>' % json.dumps(data)
+                with patch.object(F, "fetch_html", return_value=html):
+                    self.assertEqual(F.fetch_morizon("krakow", "long"), [MORIZON_OFFER])
+
+    def test_fetch_ignores_junk_and_offerless_product(self):
+        html = ('<script type="application/ld+json">{bad json</script>'
+                '<script type="application/ld+json">"str"</script>'
+                '<script type="application/ld+json">{"@type": "Product", "offers": [1]}</script>'
+                '<script type="application/ld+json">%s</script>'
+                % json.dumps({"@type": "Product", "offers": {"offers": [None, 5, MORIZON_OFFER]}}))
+        with patch.object(F, "fetch_html", return_value=html):
+            self.assertEqual(F.fetch_morizon("krakow", "long"), [MORIZON_OFFER])
+
     def test_dates_from_nuxt(self):
         d = F.morizon_dates(MORIZON_HTML)
         self.assertEqual(d["2048144451"], ("2026-09-23", "2026-10-02 15:38:26"))
