@@ -5,3 +5,7 @@ node_modules/
 backend/state.db*
 backend/.venv/
 __pycache__/
+# черновики патчей и выгрузки — не в репо
+*.patch
+*.orig
+*.rej
