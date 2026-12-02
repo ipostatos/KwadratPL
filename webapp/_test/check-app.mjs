@@ -166,7 +166,10 @@ ok(App.aiAvailable() === false, "AI недоступен вне Telegram");
     const vr = App.priceVerdict(bigRoom);
     ok(vr && vr.level !== "scam" && vr.level !== "deal", "v3: комната 76 м² за 950 zł — не скам (сравнение по цене)");
     ok(App.priceVerdict(cheapFlat).level === "scam", "v3: −50% на выборке 12 и выброс = скам");
-    ok(App.priceVerdict(barter).level === "deal", "v3: «в обмен на опеку» — не скам");
+    ok(App.priceVerdict(barter) === null, "v3: «в обмен на опеку» в заголовке — без вердикта (ни скам, ни находка)");
+    const sneaky = mk("sn", { price: 1400, descr: "w zamian za opiekę, bez opłat, za darmo" });
+    App.listings.push(sneaky); App._resetMarket();
+    ok(App.priceVerdict(sneaky).level === "scam", "v3: бартерные слова в описании скам НЕ снимают");
     ok(App.priceVerdict(mk("sh", { type: "short", price: 100 })) === null, "v3: посуточное не судим");
     // малая выборка (9 комнат вместе с этой) без городской — не обвиняем
     const cheapRoom = mk("cr", { type: "room", area: 12, price: 300 });

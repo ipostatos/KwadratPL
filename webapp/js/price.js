@@ -18,11 +18,13 @@
   // по цене целиком — площадь у комнат часто площадь всей квартиры (76 м² за
   // 650 zł), и цена за м² давала ложный «скам». «Подозрительно дёшево» теперь
   // только когда: ≤ −40%, выборка ≥ SCAM_MIN_N (мелкий район → город), выброс
-  // по MAD (z ≥ SCAM_Z) и это не «жильё в обмен на помощь». Иначе — «находка».
+  // по MAD (z ≥ SCAM_Z). Иначе — «находка». «Жильё в обмен на опеку/помощь»
+  // (только по заголовку, узкая фраза) не оцениваем вовсе: ни скам, ни находка —
+  // свободный текст не должен ни снимать предупреждение, ни давать бейдж «выгодно».
   var MIN_GROUP = 6;          // меньше — медиана шумная, не судим
   var SCAM_MIN_N = 10;        // на меньшей выборке не обвиняем объявление
   var SCAM_Z = 2.5;           // (медиана − цена) / (1.4826·MAD)
-  var BARTER = /w zamian|za opiek|za pomoc|za darmo|bez op[łl]at/i;
+  var BARTER = /w zamian za (opiek|pomoc)/i;
   var _market = null;         // { "city|type[|district]": {med, mad, arr:[{v,id}]} }
 
   function median(arr) {
@@ -78,7 +80,7 @@
     if (!App.live) return null;               // на демо-данных смысла нет
     if (_market == null) buildMarket();
     var v = metric(l);
-    if (v == null) return null;
+    if (v == null || BARTER.test(l.title || "")) return null;
     var base = l.city + "|" + l.type;
     var g, scope;
     if (l.district && _market[base + "|" + l.district]) {
@@ -108,8 +110,6 @@
 
   // «подозрительно дёшево» — только на надёжной выборке и при явном выбросе
   function scamLike(l, v, g, cityG) {
-    var text = (l.title || "") + " " + (l.descr || "");
-    if (BARTER.test(text)) return false;
     if (g.arr.length < SCAM_MIN_N) {
       if (!cityG || cityG.arr.length < SCAM_MIN_N) return false;
       g = cityG;
