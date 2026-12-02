@@ -481,7 +481,7 @@ class SplitMergeTest(unittest.TestCase):
     def test_merge_keeps_foreign_and_carries_health(self):
         stats = F.new_source_stats()
         stats["otodom"]["ok"] = 9
-        keep, fetched = F.merge_foreign(self.base(), ["otodom"], stats, now=self.NOW)
+        keep, fetched, _ = F.merge_foreign(self.base(), ["otodom"], stats, now=self.NOW)
         self.assertEqual(sorted(l["id"] for l in keep), ["morizon-3", "olx-1"])
         self.assertEqual(stats["olx"], {"ok": 5, "errors": 0})        # здоровье чужого как было
         self.assertEqual(fetched["otodom"], "2026-12-02T12:00:00+00:00")   # свой — сейчас
@@ -492,7 +492,7 @@ class SplitMergeTest(unittest.TestCase):
                "morizon": "2026-12-02T11:30:00+00:00"}
         stats = F.new_source_stats()
         stats["otodom"]["ok"] = 1
-        keep, fetched = F.merge_foreign(self.base(old), ["otodom"], stats, now=self.NOW)
+        keep, fetched, _ = F.merge_foreign(self.base(old), ["otodom"], stats, now=self.NOW)
         self.assertEqual([l["id"] for l in keep], ["morizon-3"])       # VPS-фетчер молчит >6ч
         self.assertNotIn("olx", fetched)
 
@@ -500,19 +500,36 @@ class SplitMergeTest(unittest.TestCase):
         b = self.base({})
         stats = F.new_source_stats()
         stats["olx"]["ok"] = stats["morizon"]["ok"] = 1
-        keep, _ = F.merge_foreign(b, ["olx", "morizon"], stats, now=self.NOW)
+        keep, _, _ = F.merge_foreign(b, ["olx", "morizon"], stats, now=self.NOW)
         self.assertEqual([l["id"] for l in keep], ["otodom-2"])
 
     def test_own_source_without_rows_keeps_old_stamp(self):
         stats = F.new_source_stats()            # otodom ok=0 (лёг) — штамп не обновляем
-        _, fetched = F.merge_foreign(self.base(), ["otodom"], stats, now=self.NOW)
+        _, fetched, _ = F.merge_foreign(self.base(), ["otodom"], stats, now=self.NOW)
         self.assertEqual(fetched["otodom"], "2026-12-02T11:40:00+00:00")
+
+    def relative_to_now(self, base):
+        """main() живёт по настоящим часам: штампы базы сдвигаем так, чтобы их
+        возраст относительно «сейчас» был тем же, что относительно NOW (иначе
+        тесты протухают через MERGE_TTL_H после NOW)."""
+        shift = datetime.now(timezone.utc) - self.NOW
+
+        def mv(v):
+            return (datetime.fromisoformat(v) + shift).isoformat(timespec="seconds")
+        b = json.loads(json.dumps(base))
+        if b.get("generated_at"):
+            b["generated_at"] = mv(b["generated_at"])
+        for key in ("fetched_at", "fetched_parts"):
+            if b.get(key):
+                b[key] = {k: mv(v) for k, v in b[key].items()}
+        return b
 
     def run_main(self, env, base=None, **fetchers):
         with tempfile.TemporaryDirectory() as d:
             out = os.path.join(d, "l.json")
             env = dict(env)
             if base is not None:
+                base = self.relative_to_now(base)
                 src = os.path.join(d, "base.json")
                 with open(src, "w", encoding="utf-8") as f:
                     json.dump(base, f)
@@ -597,12 +614,13 @@ class DeadlineTest(unittest.TestCase):
 class SlowSourceTest(unittest.TestCase):
     """02.12: Morizon отвечал по минуте — 4 таймаута, 330 объявлений выпали."""
     NOW, base, run_main = SplitMergeTest.NOW, SplitMergeTest.base, SplitMergeTest.run_main
+    relative_to_now = SplitMergeTest.relative_to_now
 
     def test_own_source_without_rows_kept_from_base(self):
         stats = F.new_source_stats()
         stats["olx"]["ok"] = 5                     # OLX собрался, Morizon — ноль
         stats["morizon"]["errors"] = 2
-        keep, fetched = F.merge_foreign(self.base(), ["olx", "morizon"], stats, now=self.NOW)
+        keep, fetched, _ = F.merge_foreign(self.base(), ["olx", "morizon"], stats, now=self.NOW)
         self.assertEqual(sorted(l["id"] for l in keep), ["morizon-3", "otodom-2"])
         self.assertEqual(stats["morizon"], {"ok": 0, "errors": 2})   # здоровье честно DOWN
         self.assertEqual(fetched["morizon"], "2026-12-02T11:30:00+00:00")  # штамп старый
@@ -626,6 +644,74 @@ class SlowSourceTest(unittest.TestCase):
             normalize={"side_effect": lambda o, c, t: row(100 + len(c) * 10 + len(t), "OLX", city=c)},
             fetch_morizon={"side_effect": err})
         self.assertEqual(m["fetch_morizon"].call_count, 2)
+
+    # ── удержание по частям: прогон дошёл не до всех городов ──
+    def part_base(self, parts=None):
+        b = self.base()
+        b["listings"] = [row(1, "OLX"), row(3, "Morizon", city="krakow"),
+                         row(4, "Morizon", city="lodz"), row(5, "Morizon", city="lodz", type_="room")]
+        if parts is not None:
+            b["fetched_parts"] = parts
+        return b
+
+    def test_partial_source_keeps_unfetched_cities(self):
+        stats = F.new_source_stats()
+        stats["morizon"]["ok"] = 4                 # Краков собран, Лодзь — нет (дедлайн)
+        done = {"morizon/krakow/long", "morizon/krakow/room"}
+        expected = done | {"morizon/lodz/long", "morizon/lodz/room"}
+        keep, fetched, parts = F.merge_foreign(self.part_base(), ["morizon"], stats,
+                                               now=self.NOW, done=done, expected=expected)
+        ids = sorted(l["id"] for l in keep)
+        self.assertEqual(ids, ["morizon-4", "morizon-5", "olx-1"])  # старый Краков заменён
+        self.assertEqual(parts["morizon/krakow/long"], "2026-12-02T12:00:00+00:00")
+        self.assertEqual(parts["morizon/lodz/long"], "2026-12-02T11:30:00+00:00")  # из fetched_at
+        self.assertEqual(fetched["morizon"], "2026-12-02T12:00:00+00:00")
+
+    def test_unfetched_part_dropped_when_its_own_stamp_stale(self):
+        # источник жив каждый прогон, но Лодзь не собиралась 7 ч — не держим вечно
+        stats = F.new_source_stats()
+        stats["morizon"]["ok"] = 4
+        done = {"morizon/krakow/long", "morizon/krakow/room"}
+        expected = done | {"morizon/lodz/long", "morizon/lodz/room"}
+        parts = {"morizon/lodz/long": "2026-12-02T05:00:00+00:00",
+                 "morizon/lodz/room": "2026-12-02T11:50:00+00:00",
+                 "morizon/gdansk/long": "2026-12-02T11:50:00+00:00"}   # город больше не собираем
+        keep, _, out = F.merge_foreign(self.part_base(parts), ["morizon"], stats,
+                                       now=self.NOW, done=done, expected=expected)
+        self.assertEqual(sorted(l["id"] for l in keep if l["source"] == "Morizon"), ["morizon-5"])
+        self.assertNotIn("morizon/lodz/long", out)
+        self.assertNotIn("morizon/gdansk/long", out)
+        self.assertEqual(out["morizon/lodz/room"], "2026-12-02T11:50:00+00:00")
+
+    def test_foreign_parts_pass_through(self):
+        stats = F.new_source_stats()
+        stats["otodom"]["ok"] = 1
+        parts = {"morizon/lodz/long": "2026-12-02T11:50:00+00:00"}
+        _, _, out = F.merge_foreign(self.part_base(parts), ["otodom"], stats, now=self.NOW,
+                                    done={"otodom/krakow/long"}, expected={"otodom/krakow/long"})
+        self.assertEqual(out["morizon/lodz/long"], "2026-12-02T11:50:00+00:00")
+        self.assertEqual(out["otodom/krakow/long"], "2026-12-02T12:00:00+00:00")
+
+    def test_deadline_run_keeps_unfetched_cities_end_to_end(self):
+        clock = [0.0]
+
+        def slow_morizon(city, rent):
+            clock[0] += 100
+            return [dict(MORIZON_OFFER)] if city == "krakow" else []
+
+        with mock.patch.object(F.time, "monotonic", lambda: clock[0]):
+            code, data, m = self.run_main(
+                {"FETCH_CITIES": "krakow,lodz", "FETCH_SOURCES": "morizon",
+                 "FETCH_DEADLINE_S": "150"},
+                base=self.part_base(), fetch_morizon={"side_effect": slow_morizon})
+        self.assertIsNone(code)
+        self.assertEqual(m["fetch_morizon"].call_count, 2)        # только Краков
+        ids = {l["id"] for l in data["listings"]}
+        self.assertTrue({"morizon-4", "morizon-5"} <= ids)        # Лодзь из базы
+        self.assertNotIn("morizon-3", ids)                         # Краков свежий
+        self.assertIn("morizon/krakow/room", data["fetched_parts"])
+        self.assertIn("morizon/lodz/long", data["fetched_parts"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
