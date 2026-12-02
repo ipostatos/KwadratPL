@@ -2,7 +2,9 @@
 
 **Дата:** 21 июля 2026 · **Статус:** прод живой, активная разработка
 **Продукт:** [@KwadratPLBot](https://t.me/KwadratPLBot) — Telegram Mini App поиска аренды жилья в Польше
-**Сайт:** [kwadratpl.pl](https://kwadratpl.pl) · **Репо:** [github.com/ipostatos/KwadratPL](https://github.com/ipostatos/KwadratPL) (приватный)
+**Сайт:** [kwadratpl.pl](https://kwadratpl.pl) · **Репо:** [github.com/ipostatos/KwadratPL](https://github.com/ipostatos/KwadratPL) (публичный с 12.2026)
+
+> Снимок на 21.07.2026. Что изменилось позже — в [CHANGELOG.md](../CHANGELOG.md).
 
 ---
 
