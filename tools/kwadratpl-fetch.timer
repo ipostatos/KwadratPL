@@ -1,0 +1,12 @@
+# /etc/systemd/system/kwadratpl-fetch.timer — каждые ~20 минут (с разбросом).
+[Unit]
+Description=Kwadrat PL fetcher every ~20 min
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=20min
+RandomizedDelaySec=2min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

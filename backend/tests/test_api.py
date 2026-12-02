@@ -536,3 +536,19 @@ def test_ai_sdk_guard_detects_old_sdk(monkeypatch):
 
     monkeypatch.setattr(AsyncMessages, "create", old_create)
     assert not config._ai_sdk_ok()
+
+
+async def test_listings_export_requires_token(client, ingest_headers):
+    r = await client.get("/api/listings/export")
+    assert r.status_code == 401
+    r = await client.get("/api/listings/export", headers={"X-Ingest-Token": "wrong"})
+    assert r.status_code == 401
+    lst = [{"id": "olx-1", "city": "warszawa", "type": "long", "price": 3000, "source": "OLX"}]
+    r = await client.post("/api/listings", headers=ingest_headers,
+                          json={"listings": lst, "fetched_at": {"olx": "2026-12-02T12:00:00+00:00"}})
+    assert r.status_code == 200
+    r = await client.get("/api/listings/export", headers=ingest_headers)
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    body = r.json()
+    assert [l["id"] for l in body["listings"]] == ["olx-1"]
+    assert body["fetched_at"] == {"olx": "2026-12-02T12:00:00+00:00"}   # штампы источников переживают ингест

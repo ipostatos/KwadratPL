@@ -386,5 +386,109 @@ class OlxHtmlTest(unittest.TestCase):
             self.assertEqual(F.fetch_html("https://x/"), body.decode("utf-8"))
 
 
+def row(i, source, price=2000, area=40, city="krakow", type_="long"):
+    return {"id": "%s-%d" % (source.lower(), i), "source": source, "city": city, "type": type_,
+            "price": price, "area": area, "rooms": 2, "district": "Krowodrza",
+            "title": "t%d" % i, "photo": None, "ts": 1700000000000 + i, "agency": None}
+
+
+class SplitMergeTest(unittest.TestCase):
+    """Фетчер разделён: OLX+Morizon с VPS, Otodom с GitHub. Каждый берёт текущую
+    ленту, оставляет чужие источники, добавляет свои и дедупит всё вместе."""
+
+    NOW = datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc)
+
+    def base(self, fetched_at=None):
+        return {"generated_at": "2026-12-02T11:00:00+00:00",
+                "fetched_at": fetched_at if fetched_at is not None else
+                {"olx": "2026-12-02T11:30:00+00:00", "otodom": "2026-12-02T11:40:00+00:00",
+                 "morizon": "2026-12-02T11:30:00+00:00"},
+                "sources": {"olx": {"ok": 5, "errors": 0}, "otodom": {"ok": 7, "errors": 0},
+                            "morizon": {"ok": 3, "errors": 0}},
+                "listings": [row(1, "OLX"), row(2, "Otodom", price=3000), row(3, "Morizon", price=4000)]}
+
+    def test_selected_sources(self):
+        self.assertEqual(F.selected_sources(""), ["olx", "otodom", "morizon"])
+        self.assertEqual(F.selected_sources("morizon, OLX,nope"), ["olx", "morizon"])
+
+    def test_merge_keeps_foreign_and_carries_health(self):
+        stats = F.new_source_stats()
+        stats["otodom"]["ok"] = 9
+        keep, fetched = F.merge_foreign(self.base(), ["otodom"], stats, now=self.NOW)
+        self.assertEqual(sorted(l["id"] for l in keep), ["morizon-3", "olx-1"])
+        self.assertEqual(stats["olx"], {"ok": 5, "errors": 0})        # здоровье чужого как было
+        self.assertEqual(fetched["otodom"], "2026-12-02T12:00:00+00:00")   # свой — сейчас
+        self.assertEqual(fetched["olx"], "2026-12-02T11:30:00+00:00")
+
+    def test_stale_foreign_source_dropped(self):
+        old = {"olx": "2026-12-02T01:00:00+00:00", "otodom": "2026-12-02T11:40:00+00:00",
+               "morizon": "2026-12-02T11:30:00+00:00"}
+        keep, fetched = F.merge_foreign(self.base(old), ["otodom"], F.new_source_stats(), now=self.NOW)
+        self.assertEqual([l["id"] for l in keep], ["morizon-3"])       # VPS-фетчер молчит >6ч
+        self.assertNotIn("olx", fetched)
+
+    def test_legacy_file_without_fetched_at_uses_generated_at(self):
+        b = self.base({})
+        keep, _ = F.merge_foreign(b, ["olx", "morizon"], F.new_source_stats(), now=self.NOW)
+        self.assertEqual([l["id"] for l in keep], ["otodom-2"])
+
+    def test_own_source_without_rows_keeps_old_stamp(self):
+        stats = F.new_source_stats()            # otodom ok=0 (лёг) — штамп не обновляем
+        _, fetched = F.merge_foreign(self.base(), ["otodom"], stats, now=self.NOW)
+        self.assertEqual(fetched["otodom"], "2026-12-02T11:40:00+00:00")
+
+    def run_main(self, env, base=None, **fetchers):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "l.json")
+            env = dict(env)
+            if base is not None:
+                src = os.path.join(d, "base.json")
+                with open(src, "w", encoding="utf-8") as f:
+                    json.dump(base, f)
+                env["MERGE_FROM"] = src
+            mocks = {name: mock.Mock(**spec) for name, spec in fetchers.items()}
+            with mock.patch.dict(os.environ, env), \
+                    mock.patch.object(F.time, "sleep"), \
+                    mock.patch.object(F.sys, "argv", ["x", out]), \
+                    mock.patch.multiple(F, **mocks):
+                code = None
+                try:
+                    F.main()
+                except SystemExit as e:
+                    code = e.code
+                data = json.load(open(out, encoding="utf-8")) if os.path.exists(out) else None
+            return code, data, mocks
+
+    def test_partial_run_fetches_only_its_sources_and_merges(self):
+        fresh = dict(MORIZON_OFFER)
+        code, data, m = self.run_main(
+            {"FETCH_CITIES": "krakow", "FETCH_SOURCES": "otodom,morizon"},
+            base=self.base(),
+            fetch_olx_html={"side_effect": AssertionError("OLX must not be touched")},
+            fetch_otodom={"return_value": []},
+            fetch_morizon={"return_value": [fresh]})
+        self.assertIsNone(code)
+        self.assertEqual(m["fetch_olx_html"].call_count, 0)
+        srcs = {l["source"] for l in data["listings"]}
+        self.assertEqual(srcs, {"OLX", "Morizon"})     # OLX из базы, Morizon свежий
+        self.assertNotIn("morizon-3", [l["id"] for l in data["listings"]])   # старый Morizon заменён
+        self.assertIn("fetched_at", data)
+
+    def test_unreadable_merge_base_does_not_post(self):
+        with mock.patch.dict(os.environ, {"MERGE_FROM": "/nonexistent/x.json",
+                                          "FETCH_SOURCES": "otodom"}), \
+                mock.patch.object(F, "fetch_otodom") as oto:
+            with self.assertRaises(SystemExit) as cm:
+                F.main()
+        self.assertEqual(cm.exception.code, 1)
+        oto.assert_not_called()
+
+    def test_own_sources_empty_does_not_repost_foreign(self):
+        code, data, _ = self.run_main(
+            {"FETCH_CITIES": "krakow", "FETCH_SOURCES": "otodom"}, base=self.base(),
+            fetch_otodom={"side_effect": F.Blocked(403)})
+        self.assertEqual((code, data), (1, None))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
