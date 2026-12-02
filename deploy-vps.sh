@@ -38,9 +38,10 @@ rsync -a --chown=kwadratpl:kwadratpl --delete \
   --exclude='.venv/' \
   --exclude='__pycache__/' \
   backend/ "$REMOTE:$DEST/backend/"
-# Зависимости ДО рестарта и из уже синкнутого файла (тот же, что задеплоен).
-# venv /opt/kwadratpl/.venv принадлежит root — ставим тем, кем подключились.
-# Нет venv (новый сервер) → пропускаем с подсказкой, как и рестарт ниже.
-ssh "$REMOTE" "if [ -x '$DEST/.venv/bin/python' ]; then '$DEST/.venv/bin/python' -m pip install -q --disable-pip-version-check -r '$DEST/backend/requirements.txt' && '$DEST/.venv/bin/python' -m pip check; else echo 'нет $DEST/.venv — зависимости не ставлю (см. README)'; fi"
+# Зависимости ДО рестарта. Требования шлём с локальной копии через stdin, а НЕ
+# читаем $DEST/backend/requirements.txt: backend/ принадлежит сервису kwadratpl,
+# а pip идёт от root (venv root-owned) — взломанный сервис подменил бы файл и
+# получил установку своего пакета от root. Нет venv → пропускаем с подсказкой.
+ssh "$REMOTE" "if [ -x '$DEST/.venv/bin/python' ]; then '$DEST/.venv/bin/python' -m pip install -q --disable-pip-version-check -r /dev/stdin && '$DEST/.venv/bin/python' -m pip check; else echo 'нет $DEST/.venv — зависимости не ставлю (см. README)'; fi" < backend/requirements.txt
 ssh "$REMOTE" "systemctl restart kwadratpl-api 2>/dev/null || echo 'kwadratpl-api не установлен (см. README)'"
 echo "OK deployed to $REMOTE"
