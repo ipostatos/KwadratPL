@@ -8,6 +8,10 @@ import os
 import time
 import unittest
 from datetime import datetime, timezone
+import io
+import tempfile
+import urllib.error
+from unittest import mock
 from unittest.mock import patch
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -244,6 +248,39 @@ class HealthTest(unittest.TestCase):
         self.assertEqual(F.selected_cities(""), list(F.CITIES))
         self.assertEqual(F.selected_cities("krakow, LODZ"), ["krakow", "lodz"])
         self.assertEqual(F.selected_cities("nowhere"), [])
+
+
+class BlockedTest(unittest.TestCase):
+    """403/429 = отказ площадки: без ретраев, источник молчит до след. прогона."""
+
+    def _err(self, code, retry_after=None):
+        hdrs = {"Retry-After": retry_after} if retry_after else {}
+        return urllib.error.HTTPError("u", code, "x", hdrs, io.BytesIO(b""))
+
+    def test_403_429_not_retried(self):
+        for code, ra in ((403, None), (429, "120")):
+            with self.subTest(code=code),                     mock.patch.object(F.urllib.request, "urlopen", side_effect=self._err(code, ra)) as op,                     mock.patch.object(F.time, "sleep") as sl:
+                with self.assertRaises(F.Blocked) as cm:
+                    F.fetch("https://x/")
+                self.assertEqual((op.call_count, sl.call_count), (1, 0))
+                self.assertEqual((cm.exception.code, cm.exception.retry_after), (code, ra))
+                self.assertRaises(F.Blocked, F.fetch_html, "https://x/")
+
+    def test_5xx_still_retried(self):
+        with mock.patch.object(F.urllib.request, "urlopen", side_effect=self._err(503)) as op,                 mock.patch.object(F.time, "sleep"):
+            with self.assertRaises(urllib.error.HTTPError):
+                F.fetch("https://x/", retries=2)
+            self.assertEqual(op.call_count, 3)
+
+    def test_blocked_source_stops_after_first_request(self):
+        olx = mock.Mock(side_effect=F.Blocked(403))
+        moriz = mock.Mock(side_effect=[F.Blocked(429), []])
+        with tempfile.TemporaryDirectory() as d,                 mock.patch.dict(os.environ, {"FETCH_CITIES": "krakow,lodz"}),                 mock.patch.object(F, "fetch", olx),                 mock.patch.object(F, "fetch_otodom", return_value=[]) as oto,                 mock.patch.object(F, "fetch_morizon", moriz),                 mock.patch.object(F.time, "sleep"),                 mock.patch.object(F.sys, "argv", ["x", os.path.join(d, "l.json")]):
+            with self.assertRaises(SystemExit):   # 0 объявлений -> старый файл не трогаем
+                F.main()
+        self.assertEqual(olx.call_count, 1)        # не 6 городо-категорий x3 ретрая
+        self.assertEqual(moriz.call_count, 1)
+        self.assertEqual(oto.call_count, 4)        # Otodom не заблокирован — работает весь
 
 
 if __name__ == "__main__":

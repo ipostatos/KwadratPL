@@ -102,6 +102,20 @@
     </div>
   </div>
 
+  <!-- OLX: живых данных нет (OLX закрыл автоматический доступ, обход не делаем) —
+       открываем ТОТ ЖЕ поиск на самом OLX + как включить его родные уведомления -->
+  <div class="card" id="olxCard" style="margin-bottom:var(--sp-2)">
+    <div class="h2" style="display:flex; align-items:center; gap:8px">
+      <span class="emi" data-icon="search"></span><span data-i18n="olxT"></span>
+    </div>
+    <p class="muted" style="font-size:var(--fs-sm)" data-i18n="olxD"></p>
+    <button class="btn ghost sm" id="btnOlx" style="justify-content:flex-start"></button>
+    <p class="muted" style="font-size:var(--fs-sm); margin:10px 0 4px; font-weight:600" data-i18n="olxWatchT"></p>
+    <ol class="muted" style="font-size:var(--fs-sm); margin:0; padding-left:20px">
+      <li data-i18n="olxWatch1"></li><li data-i18n="olxWatch2"></li><li data-i18n="olxWatch3"></li>
+    </ol>
+  </div>
+
   <!-- Крупнейшие Facebook-группы аренды/подселения по выбранному городу -->
   <div class="card" id="fbCard" style="margin-bottom:var(--sp-2)">
     <div class="h2" style="display:flex; align-items:center; gap:8px">
@@ -287,7 +301,34 @@ function openExternal(url) {
   if (tg && tg.openLink) tg.openLink(url);
   else window.open(url, "_blank", "noopener");
 }
+/* Ссылка на выдачу OLX с фильтрами пользователя. Параметры сверены вживую
+   (2026-12-02, Kraków): каждый сужает выдачу. Район не передаём — у OLX свои id. */
+var OLX_PATH = { long: "nieruchomosci/mieszkania/wynajem", room: "nieruchomosci/stancje-pokoje",
+                 short: "nieruchomosci/noclegi" };
+var OLX_ROOMS = { 1: "one", 2: "two", 3: "three", 4: "four" };   // four = «4 i więcej»
+function olxSearchUrl(st) {
+  var q = [];
+  function add(k, v) { q.push(encodeURIComponent("search[" + k + "]") + "=" + encodeURIComponent(v)); }
+  var pMin = +st.priceMin, pMax = +st.priceMax, aMin = +st.areaMin;
+  if (pMin > 0) add("filter_float_price:from", pMin);
+  if (pMax > 0) add("filter_float_price:to", pMax);
+  if (st.type === "long") {
+    if (aMin > 0) add("filter_float_m:from", aMin);
+    if (OLX_ROOMS[st.rooms]) add("filter_enum_rooms][0", OLX_ROOMS[st.rooms]);
+  }
+  if (st.owner === "private") add("private_business", "private");
+  if (st.owner === "agency") add("private_business", "business");
+  add("order", "created_at:desc");
+  return "https://www.olx.pl/" + (OLX_PATH[st.type] || OLX_PATH.long) + "/" + st.city + "/?" + q.join("&");
+}
+function renderOlxCard() {
+  $("#btnOlx").innerHTML = '<span class="emi">' + Icons.svg("external-link") + "</span> " +
+    App.esc(I18N.t("olxBtn", { city: I18N.cityName(state.city) }));
+  // URL собираем в момент клика: цена/площадь меняются без перерисовки карточки
+  $("#btnOlx").onclick = function () { openExternal(olxSearchUrl(state)); };
+}
 function renderFbCard() {
+  renderOlxCard();
   var names = KW_I18N.CITY_NAMES[state.city];
   $("#fbGroupsDesc").textContent = I18N.t("fbGroupsD", { city: I18N.cityName(state.city) });
   var groups = FB_GROUPS[state.city] || [];
