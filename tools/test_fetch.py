@@ -386,6 +386,73 @@ class OlxHtmlTest(unittest.TestCase):
             self.assertEqual(F.fetch_html("https://x/"), body.decode("utf-8"))
 
 
+class OlxDataHonestyTest(unittest.TestCase):
+    """Данные OLX без выдумок: этажи-коды, условные цены, копии с Otodom,
+    «частник» с пачкой квартир."""
+
+    def norm(self, ad, rent_type="long"):
+        with mock.patch.object(F, "fetch_html", return_value=olx_html([ad])):
+            out = F.fetch_olx_html("warszawa", rent_type)
+        return F.normalize(out[0], "warszawa", rent_type) if out else None
+
+    def test_floor_codes_without_number(self):
+        for nv, want in (("floor_0", 0), ("floor_3", 3), ("floor_10", 10),
+                         ("floor_11", None), ("floor_17", None), ("floor_-1", None)):
+            with self.subTest(nv=nv):
+                ad = olx_ad(1, params=[{"key": "floor_select", "value": "x", "normalizedValue": nv}])
+                self.assertEqual(self.norm(ad)["floor"], want)
+
+    def test_free_and_exchange_dropped(self):
+        for flag in ("free", "exchange"):
+            with self.subTest(flag=flag):
+                ad = olx_ad(2, price={"regularPrice": {"value": 1500}, flag: True})
+                self.assertIsNone(self.norm(ad))
+        self.assertEqual(self.norm(olx_ad(3, price={"regularPrice": {"value": 1500},
+                                                     "free": False, "exchange": False}))["price"], 1500)
+
+    def test_ext_url_carried(self):
+        ad = olx_ad(4, externalUrl="https://www.otodom.pl/pl/oferta/ladne-2-pok-ID4xYz")
+        self.assertEqual(self.norm(ad)["extUrl"], "https://www.otodom.pl/pl/oferta/ladne-2-pok-ID4xYz")
+        self.assertIsNone(self.norm(olx_ad(5))["extUrl"])
+
+    def test_exact_dedup_by_ext_url(self):
+        olx = row(1, "OLX", price=2000, area=40)
+        olx["extUrl"] = "https://www.otodom.pl/pl/oferta/ladne-2-pok-ID4xYz?utm=olx"
+        # другая цена и площадь — по корзинам не склеилось бы, а это та же квартира
+        oto = row(2, "Otodom", price=2100, area=55)
+        oto["url"] = "https://www.otodom.pl/pl/oferta/LADNE-2-pok-ID4xYz"
+        other = row(3, "Otodom", price=2100, area=55)
+        other["url"] = "https://www.otodom.pl/pl/oferta/inne-ID9"
+        out = F.dedup([olx, oto, other])
+        self.assertEqual(sorted(l["id"] for l in out), ["olx-1", "otodom-3"])
+
+    def test_ext_url_not_otodom_ignored(self):
+        olx = row(1, "OLX", price=2000)
+        olx["extUrl"] = "https://example.com/oferta/x"
+        oto = row(2, "Otodom", price=3000)
+        oto["url"] = "https://example.com/oferta/x"
+        self.assertEqual(len(F.dedup([olx, oto])), 2)
+
+    def test_private_with_many_listings_unknown(self):
+        rows = []
+        for i in range(4):
+            r = row(i, "OLX", price=2000 + i)
+            r.update(ownerId=7, agency=False)
+            rows.append(r)
+        solo = row(9, "OLX", price=2500)
+        solo.update(ownerId=8, agency=False)
+        biz = row(10, "OLX", price=2600)
+        biz.update(ownerId=7, agency=True)
+        out = {l["id"]: l["agency"] for l in F.mark_private(rows + [solo, biz])}
+        self.assertEqual([out["olx-%d" % i] for i in range(4)], [None] * 4)
+        self.assertIs(out["olx-9"], False)
+        self.assertIs(out["olx-10"], True)        # «фирму» не трогаем
+        pair = [row(11, "OLX"), row(12, "OLX", price=2100)]
+        for r in pair:
+            r.update(ownerId=5, agency=False)
+        self.assertEqual([l["agency"] for l in F.mark_private(pair)], [False, False])
+
+
 def row(i, source, price=2000, area=40, city="krakow", type_="long"):
     return {"id": "%s-%d" % (source.lower(), i), "source": source, "city": city, "type": type_,
             "price": price, "area": area, "rooms": 2, "district": "Krowodrza",
