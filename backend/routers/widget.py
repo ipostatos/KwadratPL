@@ -33,11 +33,11 @@ def _widget_state(user_id: int) -> dict:
     with db() as c:
         subs = [json.loads(r["data"]) for r in c.execute(
             "SELECT data FROM subs WHERE user_id=? AND notify=1", (user_id,)).fetchall()]
-    now = int(time.time())
+    now_ms = int(time.time() * 1000)   # ts в ленте — epoch МИЛЛИсекунды
     matched = [l for l in listings
                if isinstance(l, dict) and any(matches(l, s) for s in subs)]
     matched.sort(key=lambda l: l.get("ts") or 0, reverse=True)
-    fresh = sum(1 for l in matched if now - (l.get("ts") or 0) <= 86400)
+    fresh = sum(1 for l in matched if now_ms - (l.get("ts") or 0) <= 86400 * 1000)
     top = [{"id": str(l.get("id")), "price": l.get("price"),
             "district": l.get("district"), "rooms": l.get("rooms"),
             "city": l.get("city"), "type": l.get("type")} for l in matched[:5]]
