@@ -8,6 +8,7 @@ import os
 import time
 import unittest
 from datetime import datetime, timezone
+import gzip
 import io
 import tempfile
 import urllib.error
@@ -259,15 +260,19 @@ class BlockedTest(unittest.TestCase):
 
     def test_403_429_not_retried(self):
         for code, ra in ((403, None), (429, "120")):
-            with self.subTest(code=code),                     mock.patch.object(F.urllib.request, "urlopen", side_effect=self._err(code, ra)) as op,                     mock.patch.object(F.time, "sleep") as sl:
-                with self.assertRaises(F.Blocked) as cm:
-                    F.fetch("https://x/")
-                self.assertEqual((op.call_count, sl.call_count), (1, 0))
-                self.assertEqual((cm.exception.code, cm.exception.retry_after), (code, ra))
-                self.assertRaises(F.Blocked, F.fetch_html, "https://x/")
+            with self.subTest(code=code):
+                with mock.patch.object(F.urllib.request, "urlopen",
+                                       side_effect=self._err(code, ra)) as op, \
+                        mock.patch.object(F.time, "sleep") as sl:
+                    with self.assertRaises(F.Blocked) as cm:
+                        F.fetch("https://x/")
+                    self.assertEqual((op.call_count, sl.call_count), (1, 0))
+                    self.assertEqual((cm.exception.code, cm.exception.retry_after), (code, ra))
+                    self.assertRaises(F.Blocked, F.fetch_html, "https://x/")
 
     def test_5xx_still_retried(self):
-        with mock.patch.object(F.urllib.request, "urlopen", side_effect=self._err(503)) as op,                 mock.patch.object(F.time, "sleep"):
+        with mock.patch.object(F.urllib.request, "urlopen", side_effect=self._err(503)) as op, \
+                mock.patch.object(F.time, "sleep"):
             with self.assertRaises(urllib.error.HTTPError):
                 F.fetch("https://x/", retries=2)
             self.assertEqual(op.call_count, 3)
@@ -275,12 +280,110 @@ class BlockedTest(unittest.TestCase):
     def test_blocked_source_stops_after_first_request(self):
         olx = mock.Mock(side_effect=F.Blocked(403))
         moriz = mock.Mock(side_effect=[F.Blocked(429), []])
-        with tempfile.TemporaryDirectory() as d,                 mock.patch.dict(os.environ, {"FETCH_CITIES": "krakow,lodz"}),                 mock.patch.object(F, "fetch", olx),                 mock.patch.object(F, "fetch_otodom", return_value=[]) as oto,                 mock.patch.object(F, "fetch_morizon", moriz),                 mock.patch.object(F.time, "sleep"),                 mock.patch.object(F.sys, "argv", ["x", os.path.join(d, "l.json")]):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.dict(os.environ, {"FETCH_CITIES": "krakow,lodz"}), \
+                mock.patch.object(F, "fetch_olx_html", olx), \
+                mock.patch.object(F, "fetch_otodom", return_value=[]) as oto, \
+                mock.patch.object(F, "fetch_morizon", moriz), \
+                mock.patch.object(F.time, "sleep"), \
+                mock.patch.object(F.sys, "argv", ["x", os.path.join(d, "l.json")]):
             with self.assertRaises(SystemExit):   # 0 объявлений -> старый файл не трогаем
                 F.main()
-        self.assertEqual(olx.call_count, 1)        # не 6 городо-категорий x3 ретрая
+        self.assertEqual(olx.call_count, 1)        # не 6 городо-категорий
         self.assertEqual(moriz.call_count, 1)
         self.assertEqual(oto.call_count, 4)        # Otodom не заблокирован — работает весь
+
+
+def olx_ad(i, **over):
+    ad = {
+        "id": i, "title": "Mieszkanie %d" % i, "url": "https://www.olx.pl/d/oferta/x-ID%d.html" % i,
+        "description": "Opis<br />linia 2", "isPromoted": False, "isBusiness": False,
+        "createdTime": "2026-11-30T14:22:46+01:00", "lastRefreshTime": "2026-12-01T10:00:00+01:00",
+        "price": {"displayValue": "2 500 zł", "regularPrice": {"value": 2500}},
+        "map": {"lat": 52.238761, "lon": 21.085532, "radius": 7, "show_detailed": False},
+        "location": {"cityId": 17871, "districtName": "Praga-Południe"},
+        "user": {"id": 77, "name": "Grażyna", "created": "2011-12-28T19:55:52+01:00"},
+        "photos": ["https://ireland.apollo.olxcdn.com:443/v1/files/abc-PL/image;s=4000x2252"],
+        "params": [
+            {"key": "rooms", "value": "2 pokoje", "normalizedValue": "two"},
+            {"key": "m", "value": "44 m²", "normalizedValue": "44"},
+            {"key": "floor_select", "value": "Parter", "normalizedValue": "floor_0"},
+            {"key": "pets", "value": "Tak", "normalizedValue": "Tak"},
+            {"key": "parking", "value": "w garażu", "normalizedValue": ["w garażu"]},
+        ],
+    }
+    ad.update(over)
+    return ad
+
+
+def olx_html(ads, category=15):
+    state = {"listing": {"listing": {"pageNumber": 0, "categoryId": category, "ads": ads}},
+             "categories": {}}
+    # как на живой странице: JSON внутри строкового литерала, < и / спрятаны
+    lit = json.dumps(json.dumps(state, ensure_ascii=False), ensure_ascii=False)
+    lit = lit.replace("<", "\\u003C").replace("/", "\\u002F")
+    return ('<script id="olx-init-config">window.__PRERENDERED_STATE__= %s;\n'
+            '        window.__TAURUS__= [];</script>' % lit)
+
+
+class OlxHtmlTest(unittest.TestCase):
+    def fetch(self, ads, city="warszawa", rent_type="long", category=15):
+        with mock.patch.object(F, "fetch_html", return_value=olx_html(ads, category)) as fh:
+            out = F.fetch_olx_html(city, rent_type)
+        return out, fh.call_args[0][0]
+
+    def test_url_is_first_page_sorted_newest(self):
+        _, url = self.fetch([olx_ad(1)])
+        self.assertEqual(url, "https://www.olx.pl/nieruchomosci/mieszkania/wynajem/warszawa/"
+                              "?search%5Border%5D=created_at%3Adesc")
+        _, url = self.fetch([], city="lodz", rent_type="room", category=11)
+        self.assertIn("/nieruchomosci/stancje-pokoje/lodz/", url)
+
+    def test_skips_promoted_duplicates_and_foreign_city(self):
+        ads = [olx_ad(1, isPromoted=True), olx_ad(2), olx_ad(2),
+               olx_ad(3, location={"cityId": 8959}), olx_ad(4), "junk", {"title": "no id"}]
+        out, _ = self.fetch(ads)
+        self.assertEqual([o["id"] for o in out], [2, 4])
+
+    def test_category_mismatch_and_missing_state_raise(self):
+        with self.assertRaises(ValueError):
+            self.fetch([olx_ad(1)], category=1816)
+        with mock.patch.object(F, "fetch_html", return_value="<html>captcha</html>"):
+            self.assertRaises(ValueError, F.fetch_olx_html, "warszawa", "long")
+
+    def test_normalize_from_state(self):
+        out, _ = self.fetch([olx_ad(5)])
+        row = F.normalize(out[0], "warszawa", "long")
+        want = {"id": "olx-5", "price": 2500, "oldPrice": None, "rooms": 2, "area": 44,
+                "floor": 0, "pets": True, "parking": True, "agency": False,
+                "district": "Praga-Południe", "geoPrec": "approx", "lat": 52.23876,
+                "ownerId": 77, "ownerSince": 2011, "source": "OLX",
+                "photo": "https://ireland.apollo.olxcdn.com:443/v1/files/abc-PL/image;s=640x480"}
+        self.assertEqual({k: row[k] for k in want}, want)
+        self.assertEqual(row["descr"], "Opis linia 2")             # HTML срезан
+        self.assertEqual(row["ts"], F.parse_ts("2026-11-30T14:22:46+01:00"))
+
+    def test_parking_identyfikator_is_not_a_spot(self):
+        for nv, want in ((["identyfikator"], False), (["brak"], False),
+                         (["identyfikator", "przynależne na ulicy"], True)):
+            with self.subTest(nv=nv):
+                ad = olx_ad(6, params=[{"key": "parking", "value": "x", "normalizedValue": nv}])
+                out, _ = self.fetch([ad])
+                self.assertIs(F.normalize(out[0], "warszawa", "long")["parking"], want)
+
+    def test_short_without_flat_params(self):
+        out, _ = self.fetch([olx_ad(7, params=[])], rent_type="short", category=1816)
+        row = F.normalize(out[0], "warszawa", "short")
+        self.assertEqual((row["rooms"], row["area"], row["floor"], row["pets"]), (None,) * 4)
+
+    def test_gzip_body_decoded(self):
+        body = olx_html([olx_ad(8)]).encode("utf-8")
+        resp = mock.MagicMock()
+        resp.__enter__.return_value = resp
+        resp.read.return_value = gzip.compress(body)
+        resp.headers = {"Content-Encoding": "gzip"}
+        with mock.patch.object(F.urllib.request, "urlopen", return_value=resp):
+            self.assertEqual(F.fetch_html("https://x/"), body.decode("utf-8"))
 
 
 if __name__ == "__main__":

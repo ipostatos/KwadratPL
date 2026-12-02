@@ -102,13 +102,13 @@
     </div>
   </div>
 
-  <!-- OLX: живых данных нет (OLX закрыл автоматический доступ, обход не делаем) —
+  <!-- OLX: в ленте только первая страница свежих (или ничего, если источник лежит) —
        открываем ТОТ ЖЕ поиск на самом OLX + как включить его родные уведомления -->
   <div class="card" id="olxCard" style="margin-bottom:var(--sp-2)">
     <div class="h2" style="display:flex; align-items:center; gap:8px">
       <span class="emi" data-icon="search"></span><span data-i18n="olxT"></span>
     </div>
-    <p class="muted" style="font-size:var(--fs-sm)" data-i18n="olxD"></p>
+    <p class="muted" style="font-size:var(--fs-sm)" id="olxDesc"></p>
     <button class="btn ghost sm" id="btnOlx" style="justify-content:flex-start"></button>
     <p class="muted" style="font-size:var(--fs-sm); margin:10px 0 4px; font-weight:600" data-i18n="olxWatchT"></p>
     <ol class="muted" style="font-size:var(--fs-sm); margin:0; padding-left:20px">
@@ -322,6 +322,9 @@ function olxSearchUrl(st) {
   return "https://www.olx.pl/" + (OLX_PATH[st.type] || OLX_PATH.long) + "/" + st.city + "/?" + q.join("&");
 }
 function renderOlxCard() {
+  // OLX в ленте есть (живые данные) — карточка ведёт за полной выдачей; нет — честно говорим
+  var hasOlx = App.live && App.listings.some(function (l) { return l.source === "OLX"; });
+  $("#olxDesc").textContent = I18N.t(hasOlx ? "olxDSome" : "olxD");
   $("#btnOlx").innerHTML = '<span class="emi">' + Icons.svg("external-link") + "</span> " +
     App.esc(I18N.t("olxBtn", { city: I18N.cityName(state.city) }));
   // URL собираем в момент клика: цена/площадь меняются без перерисовки карточки
