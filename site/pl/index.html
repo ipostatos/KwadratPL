@@ -372,7 +372,7 @@ footer{ border-top:.5px solid var(--border); padding:40px 0; margin-top:20px }
       </div>
       <div class="widget-guide">
         <h3 class="wg-h">Jak zainstalować</h3>
-        <ol class="wsteps"><li>Zainstaluj darmową aplikację Scriptable z App Store.</li><li>Napisz do naszego bota komendę /widget — odeśle Twój osobisty token.</li><li>W Scriptable naciśnij „+”, usuń zawartość i wklej kod widżetu (przycisk poniżej).</li><li>Wpisz swój token w linii TOKEN zamiast PASTE_TOKEN_HERE.</li><li>Naciśnij ▶ na dole — pojawi się podgląd widżetu.</li><li>Na ekranie głównym: przytrzymaj → „+” → Scriptable → wybierz rozmiar → dodaj. Potem przytrzymaj widżet → „Edytuj widżet” → w polu Script wybierz ten skrypt.</li></ol>
+        <ol class="wsteps"><li>Zainstaluj darmową aplikację Scriptable z App Store.</li><li>Napisz do naszego bota komendę /widget — odeśle Twój osobisty token.</li><li>W Scriptable naciśnij „+”, usuń zawartość i wklej kod widżetu (przycisk poniżej).</li><li>Naciśnij ▶ na dole — skrypt poprosi o token: wklej go i naciśnij „Zapisz”. Token jest w Pęku kluczy iPhone'a, nie w tekście skryptu.</li><li>Pojawi się podgląd widżetu.</li><li>Na ekranie głównym: przytrzymaj → „+” → Scriptable → wybierz rozmiar → dodaj. Potem przytrzymaj widżet → „Edytuj widżet” → w polu Script wybierz ten skrypt.</li></ol>
         <details class="wcode">
           <summary>Pokaż kod widżetu</summary>
           <div class="wcode-inner">
@@ -385,104 +385,221 @@ footer{ border-top:.5px solid var(--border); padding:40px 0; margin-top:20px }
 // Instalacja:
 //   1. Zainstaluj darmową aplikację Scriptable z App Store.
 //   2. Nowy skrypt → wklej cały ten plik.
-//   3. Wpisz swój token w TOKEN poniżej (uzyskasz go komendą /widget w bocie).
+//   3. Naciśnij ▶ — skrypt poprosi o token (uzyskasz go komendą /widget w bocie).
+//      Token jest w Pęku kluczy iPhone'a, nie w tekście skryptu.
 //   4. Ekran główny → widżet Scriptable (small lub medium) → ten skrypt.
-// Obsługuje small, medium i ekran blokady. Dotknięcie otwiera Mini App.
+// Obsługuje small, medium, large i ekran blokady. Dotknięcie otwiera bota.
 // ===========================================================================
 
-const TOKEN = &quot;PASTE_TOKEN_HERE&quot;;
 const STATE_URL = &quot;https://kwadratpl-46-224-220-94.sslip.io/api/widget/state&quot;;
+const BOT_URL = &quot;https://t.me/KwadratPLBot&quot;;
+const KEY = &quot;kwadratpl.widget.token&quot;;
+const REFRESH_MINUTES = 15;
 
-// ── брендовые цвета ──
+const T = {
+  askTitle: &quot;Token widżetu&quot;,
+  askText: &quot;Wklej token, który bot wysłał po komendzie /widget.&quot;,
+  askNew: &quot;Token nie pasuje. Wklej nowy z /widget w bocie.&quot;,
+  save: &quot;Zapisz&quot;,
+  cancel: &quot;Anuluj&quot;,
+  noToken: &quot;Otwórz skrypt w Scriptable i wklej token z /widget.&quot;,
+  badToken: &quot;Token wygasł. Otwórz skrypt i wklej nowy z /widget.&quot;,
+  offline: &quot;Brak połączenia z serwerem. Dotknij, aby otworzyć bota.&quot;,
+  matching: &quot;pasujących&quot;,
+  fresh: &quot; nowych dzisiaj&quot;,
+  empty: &quot;Brak pasujących ogłoszeń. Ustaw subskrypcję w bocie.&quot;,
+  updated: &quot;zaktualizowano &quot;,
+  error: &quot;błąd&quot;,
+};
+
 const BG = new Color(&quot;#17212b&quot;);
 const ACCENT = new Color(&quot;#3aaee0&quot;);
 const WHITE = new Color(&quot;#e7edf3&quot;);
 const MUTED = new Color(&quot;#93a4b4&quot;);
 
-function zl(n) {
-  if (!n &amp;&amp; n !== 0) return &quot;&quot;;
+// ── токен: Связка ключей, не текст скрипта (скрипты Scriptable лежат в iCloud) ──
+function savedToken() {
+  return Keychain.contains(KEY) ? Keychain.get(KEY).trim() : &quot;&quot;;
+}
+
+async function askToken(text) {
+  const a = new Alert();
+  a.title = T.askTitle;
+  a.message = text;
+  a.addTextField(&quot;&quot;, &quot;&quot;);
+  a.addAction(T.save);
+  a.addCancelAction(T.cancel);
+  if ((await a.presentAlert()) === -1) return &quot;&quot;;
+  const tok = a.textFieldValue(0).trim();
+  if (tok) Keychain.set(KEY, tok);
+  return tok;
+}
+
+// ── данные ──
+async function load(token) {
+  if (!token) return { error: &quot;no_token&quot; };
+  try {
+    const req = new Request(STATE_URL);
+    req.headers = { Authorization: &quot;Bearer &quot; + token };
+    req.timeoutInterval = 12;
+    const data = await req.loadJSON();
+    const code = req.response ? req.response.statusCode : 0;
+    if (code === 401) return { error: &quot;bad_token&quot; };
+    if (code !== 200) return { error: &quot;offline&quot; };
+    if (!data) return { error: &quot;offline&quot; };
+    if (typeof data.matchingListings !== &quot;number&quot;) return { error: &quot;offline&quot; };
+    return {
+      matching: count(data.matchingListings),
+      fresh: count(data.newMatching),
+      updatedAt: typeof data.lastUpdatedAt === &quot;string&quot; ? data.lastUpdatedAt : &quot;&quot;,
+      listings: Array.isArray(data.topListings) ? data.topListings : [],
+    };
+  } catch (e) {
+    return { error: &quot;offline&quot; };
+  }
+}
+
+function count(v) {
+  const n = Math.round(Number(v));
+  return isFinite(n) &amp;&amp; n &gt; 0 ? n : 0;
+}
+
+function zl(v) {
+  const n = Math.round(Number(v));
+  if (!isFinite(n)) return &quot;—&quot;;
+  if (n &lt;= 0) return &quot;—&quot;;
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, &quot; &quot;) + &quot; zł&quot;;
 }
 
-async function fetchState() {
-  const req = new Request(STATE_URL);
-  req.headers = { Authorization: &quot;Bearer &quot; + TOKEN };
-  req.timeoutInterval = 12;
-  return await req.loadJSON();
+function hhmm(iso) {
+  const d = new Date(iso);
+  if (!iso) return &quot;&quot;;
+  if (isNaN(d.getTime())) return &quot;&quot;;
+  const f = new DateFormatter();
+  f.dateFormat = &quot;HH:mm&quot;;   // местное время телефона, а не UTC сервера
+  return f.string(d);
 }
 
-function header(w, s) {
-  const row = w.addStack();
-  row.centerAlignContent();
-  const t = row.addText(&quot;KWADRAT&quot;);
-  t.textColor = ACCENT;
-  t.font = Font.heavySystemFont(13);
-  row.addSpacer();
-  const c = row.addText(String(s.matchingListings));
-  c.textColor = WHITE;
-  c.font = Font.heavySystemFont(17);
+function text(v) {
+  return typeof v === &quot;string&quot; ? v.trim() : &quot;&quot;;
 }
 
+// ── вид ──
 function build(s) {
   const w = new ListWidget();
-  w.backgroundColor = BG;
-  w.setPadding(14, 14, 14, 14);
   const fam = config.widgetFamily ? config.widgetFamily : &quot;medium&quot;;
+  const lock = fam.indexOf(&quot;accessory&quot;) === 0;
+  w.url = BOT_URL;   // бот с кнопкой Mini App: веб-версия вне Telegram без подписок
+  w.refreshAfterDate = new Date(Date.now() + REFRESH_MINUTES * 60 * 1000);
+  if (!lock) {
+    w.backgroundColor = BG;
+    w.setPadding(14, 14, 14, 14);
+  }
 
-  if (!s) {
-    const t = w.addText(&quot;KWADRAT&quot;);
-    t.textColor = ACCENT; t.font = Font.heavySystemFont(14);
-    w.addSpacer(6);
-    const e = w.addText(&quot;Brak połączenia lub błędny token. Odśwież /widget w bocie.&quot;);
-    e.textColor = MUTED; e.font = Font.systemFont(11);
+  if (s.error) {
+    if (fam === &quot;accessoryCircular&quot;) {
+      const q = w.addText(&quot;!&quot;);
+      q.font = Font.heavySystemFont(18);
+      q.centerAlignText();
+      return w;
+    }
+    if (lock) {
+      w.addText(&quot;KWADRAT · &quot; + T.error);
+      return w;
+    }
+    const b = w.addText(&quot;KWADRAT&quot;);
+    b.textColor = ACCENT;
+    b.font = Font.heavySystemFont(13);
+    w.addSpacer(4);
+    let msg = T.offline;
+    if (s.error === &quot;no_token&quot;) msg = T.noToken;
+    if (s.error === &quot;bad_token&quot;) msg = T.badToken;
+    const e = w.addText(msg);
+    e.textColor = MUTED;
+    e.font = Font.systemFont(11);
     e.lineLimit = 3;
     return w;
   }
 
-  header(w, s);
+  if (fam === &quot;accessoryCircular&quot;) {
+    const c = w.addText(String(s.matching));
+    c.font = Font.heavySystemFont(18);
+    c.centerAlignText();
+    return w;
+  }
+  if (fam === &quot;accessoryInline&quot;) {
+    w.addText(&quot;KWADRAT · &quot; + s.matching + &quot; (+&quot; + s.fresh + &quot;)&quot;);
+    return w;
+  }
+  if (lock) {
+    const t = w.addText(&quot;KWADRAT · &quot; + s.matching);
+    t.font = Font.boldSystemFont(13);
+    t.lineLimit = 1;
+    const sub = w.addText(&quot;+&quot; + s.fresh + T.fresh);
+    sub.font = Font.systemFont(12);
+    sub.lineLimit = 1;
+    return w;
+  }
+
+  const head = w.addStack();
+  head.centerAlignContent();
+  const brand = head.addText(&quot;KWADRAT&quot;);
+  brand.textColor = ACCENT;
+  brand.font = Font.heavySystemFont(13);
+  head.addSpacer();
+  const num = head.addText(String(s.matching));
+  num.textColor = WHITE;
+  num.font = Font.heavySystemFont(17);
+
   w.addSpacer(2);
-  const sub = w.addText(&quot;pasujących · &quot; + s.newMatching + &quot; nowych dzisiaj&quot;);
-  sub.textColor = MUTED; sub.font = Font.systemFont(10);
+  const sub = w.addText(T.matching + &quot; · &quot; + s.fresh + T.fresh);
+  sub.textColor = MUTED;
+  sub.font = Font.systemFont(10);
+  sub.lineLimit = 1;
 
   if (fam !== &quot;small&quot;) {
     w.addSpacer(9);
-    const all = s.topListings ? s.topListings : [];
-    const list = all.slice(0, fam === &quot;large&quot; ? 6 : 3);
+    const list = s.listings.slice(0, fam === &quot;large&quot; ? 6 : 3);
     if (list.length === 0) {
-      const e = w.addText(&quot;Нет pasujących объявлений. Настройте подписку в боте.&quot;);
-      e.textColor = MUTED; e.font = Font.systemFont(11); e.lineLimit = 2;
+      const e = w.addText(T.empty);
+      e.textColor = MUTED;
+      e.font = Font.systemFont(11);
+      e.lineLimit = 2;
     }
-    list.forEach(function (l) {
+    list.forEach(function (l, i) {
+      if (i &gt; 0) w.addSpacer(4);
       const row = w.addStack();
       row.centerAlignContent();
-      const p = row.addText(zl(l.price));
-      p.textColor = WHITE; p.font = Font.mediumSystemFont(12);
-      row.addSpacer();
-      const place = l.district ? l.district : (l.city ? l.city : &quot;&quot;);
-      const d = row.addText(place);
-      d.textColor = MUTED; d.font = Font.systemFont(12);
-      w.addSpacer(4);
+      const p = row.addText(zl(l ? l.price : null));
+      p.textColor = WHITE;
+      p.font = Font.mediumSystemFont(12);
+      p.lineLimit = 1;
+      row.addSpacer(8);
+      const place = l ? (text(l.district) ? text(l.district) : text(l.city)) : &quot;&quot;;
+      const d = row.addText(place ? place : &quot;—&quot;);
+      d.textColor = MUTED;
+      d.font = Font.systemFont(12);
+      d.lineLimit = 1;
     });
   }
 
   w.addSpacer();
-  const ts = s.lastUpdatedAt ? s.lastUpdatedAt : &quot;&quot;;
-  const upd = ts.replace(&quot;T&quot;, &quot; &quot;).slice(11, 16);
-  const foot = w.addText(upd ? &quot;zaktualizowano &quot; + upd : &quot;Kwadrat PL&quot;);
-  foot.textColor = MUTED; foot.font = Font.systemFont(9);
-
-  let tapUrl = &quot;https://t.me/KwadratPLBot&quot;;
-  if (s.botUrl) tapUrl = s.botUrl;
-  if (s.openUrl) tapUrl = s.openUrl;
-  w.url = tapUrl;
-  w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+  const upd = hhmm(s.updatedAt);
+  const foot = w.addText(upd ? T.updated + upd : &quot;Kwadrat PL&quot;);
+  foot.textColor = MUTED;
+  foot.font = Font.systemFont(9);
   return w;
 }
 
-let state = null;
-try { state = await fetchState(); } catch (e) { state = null; }
+// ── запуск: в приложении можно спросить токен, в виджете — только показать ──
+let token = savedToken();
+if (!token &amp;&amp; !config.runsInWidget) token = await askToken(T.askText);
+let state = await load(token);
+if (state.error === &quot;bad_token&quot; &amp;&amp; !config.runsInWidget) {
+  token = await askToken(T.askNew);
+  state = await load(token);
+}
 const widget = build(state);
-
 if (config.runsInWidget) {
   Script.setWidget(widget);
 } else {

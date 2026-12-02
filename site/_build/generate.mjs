@@ -28,31 +28,70 @@ const GUIDE_PUBLISHED = "2026-07-13";
 const UPDATED_LABEL = { ru: "Обновлено", ua: "Оновлено", by: "Абноўлена", pl: "Zaktualizowano", en: "Updated" };
 
 // локализация юзер-видимых строк виджет-кода (исходник widget/ остаётся RU)
+// локализация юзер-видимых строк виджет-кода (исходник widget/ остаётся RU).
+// Порядок важен: длинные строки раньше коротких («подходящих» входит в «Нет подходящих…»).
+// Значения — кавычки в строках JS-исходника: заменяем с кавычками, чтобы не задеть комментарии.
 const WIDGET_STR = {
   ru: null, // как в исходнике
   ua: {
-    "Нет связи или токен неверный. Обновите /widget в боте.": "Немає зв'язку або токен невірний. Оновіть /widget у боті.",
-    "подходящих": "відповідних",
-    " новых за сутки": " нових за добу",
-    "обновлено ": "оновлено ",
+    "\"Токен виджета\"": "\"Токен віджета\"",
+    "\"Вставьте токен, который прислал бот по команде /widget.\"": "\"Вставте токен, який надіслав бот за командою /widget.\"",
+    "\"Токен не подошёл. Вставьте новый из /widget в боте.\"": "\"Токен не підійшов. Вставте новий з /widget у боті.\"",
+    "\"Сохранить\"": "\"Зберегти\"",
+    "\"Отмена\"": "\"Скасувати\"",
+    "\"Откройте скрипт в Scriptable и вставьте токен из /widget.\"": "\"Відкрийте скрипт у Scriptable і вставте токен з /widget.\"",
+    "\"Токен устарел. Откройте скрипт и вставьте новый из /widget.\"": "\"Токен застарів. Відкрийте скрипт і вставте новий з /widget.\"",
+    "\"Нет связи с сервером. Нажмите, чтобы открыть бота.\"": "\"Немає зв'язку з сервером. Натисніть, щоб відкрити бота.\"",
+    "\"Нет подходящих объявлений. Настройте подписку в боте.\"": "\"Немає відповідних оголошень. Налаштуйте підписку в боті.\"",
+    "\"подходящих\"": "\"відповідних\"",
+    "\" новых за сутки\"": "\" нових за добу\"",
+    "\"обновлено \"": "\"оновлено \"",
+    "\"ошибка\"": "\"помилка\"",
   },
   by: {
-    "Нет связи или токен неверный. Обновите /widget в боте.": "Няма сувязі альбо токен няправільны. Абнавіце /widget у боце.",
-    "подходящих": "прыдатных",
-    " новых за сутки": " новых за суткі",
-    "обновлено ": "абноўлена ",
+    "\"Токен виджета\"": "\"Токен віджэта\"",
+    "\"Вставьте токен, который прислал бот по команде /widget.\"": "\"Устаўце токен, які даслаў бот па камандзе /widget.\"",
+    "\"Токен не подошёл. Вставьте новый из /widget в боте.\"": "\"Токен не падышоў. Устаўце новы з /widget у боце.\"",
+    "\"Сохранить\"": "\"Захаваць\"",
+    "\"Отмена\"": "\"Адмена\"",
+    "\"Откройте скрипт в Scriptable и вставьте токен из /widget.\"": "\"Адкрыйце скрыпт у Scriptable і ўстаўце токен з /widget.\"",
+    "\"Токен устарел. Откройте скрипт и вставьте новый из /widget.\"": "\"Токен састарэў. Адкрыйце скрыпт і ўстаўце новы з /widget.\"",
+    "\"Нет связи с сервером. Нажмите, чтобы открыть бота.\"": "\"Няма сувязі з серверам. Націсніце, каб адкрыць бота.\"",
+    "\"Нет подходящих объявлений. Настройте подписку в боте.\"": "\"Няма прыдатных аб'яў. Наладзьце падпіску ў боце.\"",
+    "\"подходящих\"": "\"прыдатных\"",
+    "\" новых за сутки\"": "\" новых за суткі\"",
+    "\"обновлено \"": "\"абноўлена \"",
+    "\"ошибка\"": "\"памылка\"",
   },
   pl: {
-    "Нет связи или токен неверный. Обновите /widget в боте.": "Brak połączenia lub błędny token. Odśwież /widget w bocie.",
-    "подходящих": "pasujących",
-    " новых за сутки": " nowych dzisiaj",
-    "обновлено ": "zaktualizowano ",
+    "\"Токен виджета\"": "\"Token widżetu\"",
+    "\"Вставьте токен, который прислал бот по команде /widget.\"": "\"Wklej token, który bot wysłał po komendzie /widget.\"",
+    "\"Токен не подошёл. Вставьте новый из /widget в боте.\"": "\"Token nie pasuje. Wklej nowy z /widget w bocie.\"",
+    "\"Сохранить\"": "\"Zapisz\"",
+    "\"Отмена\"": "\"Anuluj\"",
+    "\"Откройте скрипт в Scriptable и вставьте токен из /widget.\"": "\"Otwórz skrypt w Scriptable i wklej token z /widget.\"",
+    "\"Токен устарел. Откройте скрипт и вставьте новый из /widget.\"": "\"Token wygasł. Otwórz skrypt i wklej nowy z /widget.\"",
+    "\"Нет связи с сервером. Нажмите, чтобы открыть бота.\"": "\"Brak połączenia z serwerem. Dotknij, aby otworzyć bota.\"",
+    "\"Нет подходящих объявлений. Настройте подписку в боте.\"": "\"Brak pasujących ogłoszeń. Ustaw subskrypcję w bocie.\"",
+    "\"подходящих\"": "\"pasujących\"",
+    "\" новых за сутки\"": "\" nowych dzisiaj\"",
+    "\"обновлено \"": "\"zaktualizowano \"",
+    "\"ошибка\"": "\"błąd\"",
   },
   en: {
-    "Нет связи или токен неверный. Обновите /widget в боте.": "No connection or invalid token. Refresh /widget in the bot.",
-    "подходящих": "matching",
-    " новых за сутки": " new today",
-    "обновлено ": "updated ",
+    "\"Токен виджета\"": "\"Widget token\"",
+    "\"Вставьте токен, который прислал бот по команде /widget.\"": "\"Paste the token the bot sent for the /widget command.\"",
+    "\"Токен не подошёл. Вставьте новый из /widget в боте.\"": "\"The token did not work. Paste a new one from /widget in the bot.\"",
+    "\"Сохранить\"": "\"Save\"",
+    "\"Отмена\"": "\"Cancel\"",
+    "\"Откройте скрипт в Scriptable и вставьте токен из /widget.\"": "\"Open the script in Scriptable and paste the token from /widget.\"",
+    "\"Токен устарел. Откройте скрипт и вставьте новый из /widget.\"": "\"The token has expired. Open the script and paste a new one from /widget.\"",
+    "\"Нет связи с сервером. Нажмите, чтобы открыть бота.\"": "\"No connection to the server. Tap to open the bot.\"",
+    "\"Нет подходящих объявлений. Настройте подписку в боте.\"": "\"No matching listings. Set up a subscription in the bot.\"",
+    "\"подходящих\"": "\"matching\"",
+    "\" новых за сутки\"": "\" new today\"",
+    "\"обновлено \"": "\"updated \"",
+    "\"ошибка\"": "\"error\"",
   },
 };
 // «кто за этим стоит» — трест-строка в футере (E-E-A-T)
@@ -76,9 +115,10 @@ const WIDGET_COMMENT = {
 // Встановлення:
 //   1. Поставте безкоштовний застосунок Scriptable з App Store.
 //   2. Новий скрипт → вставте весь цей файл.
-//   3. Впишіть свій токен у TOKEN нижче (отримати: /widget у боті).
+//   3. Натисніть ▶ — скрипт попросить токен (отримати: /widget у боті).
+//      Токен зберігається у Зв'язці ключів iPhone, а не в тексті скрипта.
 //   4. Домашній екран → віджет Scriptable (small або medium) → цей скрипт.
-// Підтримує small, medium та екран блокування. Тап відкриває Mini App.
+// Підтримує small, medium, large та екран блокування. Тап відкриває бота.
 ${FRAME}`,
   by: `${FRAME}
 // Kwadrat PL — віджэт для Scriptable (iOS). Сапраўдны віджэт на хатнім экране
@@ -88,9 +128,10 @@ ${FRAME}`,
 // Усталяванне:
 //   1. Пастаўце бясплатны дадатак Scriptable з App Store.
 //   2. Новы скрыпт → устаўце ўвесь гэты файл.
-//   3. Упішыце свой токен у TOKEN ніжэй (атрымаць: /widget у боце).
+//   3. Націсніце ▶ — скрыпт папросіць токен (атрымаць: /widget у боце).
+//      Токен захоўваецца ў Звязцы ключоў iPhone, а не ў тэксце скрыпта.
 //   4. Хатні экран → віджэт Scriptable (small альбо medium) → гэты скрыпт.
-// Падтрымлівае small, medium і экран блакіроўкі. Тап адкрывае Mini App.
+// Падтрымлівае small, medium, large і экран блакіроўкі. Тап адкрывае бота.
 ${FRAME}`,
   pl: `${FRAME}
 // Kwadrat PL — widżet dla Scriptable (iOS). Prawdziwy widżet na ekranie głównym
@@ -100,9 +141,10 @@ ${FRAME}`,
 // Instalacja:
 //   1. Zainstaluj darmową aplikację Scriptable z App Store.
 //   2. Nowy skrypt → wklej cały ten plik.
-//   3. Wpisz swój token w TOKEN poniżej (uzyskasz go komendą /widget w bocie).
+//   3. Naciśnij ▶ — skrypt poprosi o token (uzyskasz go komendą /widget w bocie).
+//      Token jest w Pęku kluczy iPhone'a, nie w tekście skryptu.
 //   4. Ekran główny → widżet Scriptable (small lub medium) → ten skrypt.
-// Obsługuje small, medium i ekran blokady. Dotknięcie otwiera Mini App.
+// Obsługuje small, medium, large i ekran blokady. Dotknięcie otwiera bota.
 ${FRAME}`,
   en: `${FRAME}
 // Kwadrat PL — widget for Scriptable (iOS). A real home-screen widget without
@@ -112,9 +154,10 @@ ${FRAME}`,
 // Install:
 //   1. Get the free Scriptable app from the App Store.
 //   2. New script → paste this whole file.
-//   3. Put your token into TOKEN below (get it with /widget in the bot).
+//   3. Tap ▶ — the script asks for the token (get it with /widget in the bot).
+//      The token is kept in the iPhone Keychain, not in the script text.
 //   4. Home screen → Scriptable widget (small or medium) → this script.
-// Supports small, medium and the lock screen. Tap opens the Mini App.
+// Supports small, medium, large and the lock screen. Tap opens the bot.
 ${FRAME}`,
 };
 
@@ -220,8 +263,8 @@ const C = {
       "Установите бесплатное приложение Scriptable из App Store.",
       "Напишите нашему боту команду /widget — он пришлёт ваш личный токен.",
       "В Scriptable нажмите «+», удалите содержимое и вставьте код виджета (кнопка ниже).",
-      "Впишите свой токен в строку TOKEN вместо PASTE_TOKEN_HERE.",
-      "Нажмите ▶ внизу — появится превью виджета.",
+      "Нажмите ▶ внизу — скрипт попросит токен: вставьте его и нажмите «Сохранить». Токен хранится в Связке ключей iPhone, а не в тексте скрипта.",
+      "Появится превью виджета.",
       "На домашнем экране: долгий тап → «+» → Scriptable → выберите размер → добавьте. Затем долгий тап по виджету → «Изменить виджет» → в поле Script выберите этот скрипт.",
     ],
     widgetCodeShow: "Показать код виджета",
@@ -297,8 +340,8 @@ const C = {
       "Установіть безкоштовний застосунок Scriptable з App Store.",
       "Напишіть нашому боту команду /widget — він надішле ваш особистий токен.",
       "У Scriptable натисніть «+», видаліть вміст і вставте код віджета (кнопка нижче).",
-      "Впишіть свій токен у рядок TOKEN замість PASTE_TOKEN_HERE.",
-      "Натисніть ▶ унизу — з'явиться превʼю віджета.",
+      "Натисніть ▶ унизу — скрипт попросить токен: вставте його й натисніть «Зберегти». Токен зберігається у Зв'язці ключів iPhone, а не в тексті скрипта.",
+      "З'явиться превʼю віджета.",
       "На домашньому екрані: довгий тап → «+» → Scriptable → виберіть розмір → додайте. Потім довгий тап по віджету → «Змінити віджет» → у полі Script виберіть цей скрипт.",
     ],
     widgetCodeShow: "Показати код віджета",
@@ -374,8 +417,8 @@ const C = {
       "Zainstaluj darmową aplikację Scriptable z App Store.",
       "Napisz do naszego bota komendę /widget — odeśle Twój osobisty token.",
       "W Scriptable naciśnij „+”, usuń zawartość i wklej kod widżetu (przycisk poniżej).",
-      "Wpisz swój token w linii TOKEN zamiast PASTE_TOKEN_HERE.",
-      "Naciśnij ▶ na dole — pojawi się podgląd widżetu.",
+      "Naciśnij ▶ na dole — skrypt poprosi o token: wklej go i naciśnij „Zapisz”. Token jest w Pęku kluczy iPhone'a, nie w tekście skryptu.",
+      "Pojawi się podgląd widżetu.",
       "Na ekranie głównym: przytrzymaj → „+” → Scriptable → wybierz rozmiar → dodaj. Potem przytrzymaj widżet → „Edytuj widżet” → w polu Script wybierz ten skrypt.",
     ],
     widgetCodeShow: "Pokaż kod widżetu",
@@ -451,8 +494,8 @@ const C = {
       "Install the free Scriptable app from the App Store.",
       "Message our bot the /widget command — it sends your personal token.",
       "In Scriptable tap “+”, clear the contents and paste the widget code (button below).",
-      "Put your token on the TOKEN line, replacing PASTE_TOKEN_HERE.",
-      "Tap ▶ at the bottom — a widget preview appears.",
+      "Tap ▶ at the bottom — the script asks for the token: paste it and tap “Save”. The token is kept in the iPhone Keychain, not in the script text.",
+      "A widget preview appears.",
       "On the home screen: long-press → “+” → Scriptable → pick a size → add. Then long-press the widget → “Edit Widget” → in the Script field choose this script.",
     ],
     widgetCodeShow: "Show widget code",
@@ -528,8 +571,8 @@ const C = {
       "Усталюйце бясплатны дадатак Scriptable з App Store.",
       "Напішыце нашаму боту каманду /widget — ён дашле ваш асабісты токен.",
       "У Scriptable націсніце «+», выдаліце змест і ўстаўце код віджэта (кнопка ніжэй).",
-      "Упішыце свой токен у радок TOKEN замест PASTE_TOKEN_HERE.",
-      "Націсніце ▶ унізе — з'явіцца прэв'ю віджэта.",
+      "Націсніце ▶ унізе — скрыпт папросіць токен: устаўце яго і націсніце «Захаваць». Токен захоўваецца ў Звязцы ключоў iPhone, а не ў тэксце скрыпта.",
+      "З'явіцца прэв'ю віджэта.",
       "На хатнім экране: доўгі тап → «+» → Scriptable → абярыце памер → дадайце. Потым доўгі тап па віджэце → «Змяніць віджэт» → у полі Script абярыце гэты скрыпт.",
     ],
     widgetCodeShow: "Паказаць код віджэта",

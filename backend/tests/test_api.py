@@ -185,13 +185,17 @@ async def test_delete_me(client, auth):
 async def test_widget_flow(client, auth, ingest_headers):
     await client.put("/api/subs", headers=auth, json={
         "subs": [{"city": "warszawa", "type": "long", "notify": True}], "lang": "ru"})
+    now_ms = int(time.time() * 1000)   # ts в ленте — миллисекунды
     await client.post("/api/listings", headers=ingest_headers, json={"listings": [
-        {"id": "w1", "city": "warszawa", "type": "long", "price": 2900, "district": "Wola", "ts": int(time.time())}],
-        "count": 1})
+        {"id": "w1", "city": "warszawa", "type": "long", "price": 2900, "district": "Wola", "ts": now_ms},
+        {"id": "w2", "city": "warszawa", "type": "long", "price": 3100, "district": "Mokotów",
+         "ts": now_ms - 3 * 86400 * 1000}],
+        "count": 2})
     tok = (await client.post("/api/widget/connect", headers=auth)).json()["token"]
     wh = {"Authorization": "Bearer " + tok}
     st = (await client.get("/api/widget/state", headers=wh)).json()
-    assert st["matchingListings"] == 1 and st["topListings"][0]["district"] == "Wola"
+    assert st["matchingListings"] == 2 and st["topListings"][0]["district"] == "Wola"
+    assert st["newMatching"] == 1          # за сутки только w1; было «все подходящие"
     assert (await client.get("/api/widget/state",
                              headers={"Authorization": "Bearer nope"})).status_code == 401
     await client.request("DELETE", "/api/widget/disconnect", headers=wh)
