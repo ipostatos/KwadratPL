@@ -550,5 +550,15 @@ class SlowSourceTest(unittest.TestCase):
         self.assertEqual(m["fetch_morizon"].call_count, 2)        # не 6
         self.assertIn("morizon-3", [l["id"] for l in data["listings"]])  # старые на месте
 
+    def test_two_5xx_in_a_row_stop_source(self):
+        err = urllib.error.HTTPError("u", 503, "Service Unavailable", {}, io.BytesIO(b""))
+        code, data, m = self.run_main(
+            {"FETCH_CITIES": "krakow,lodz,gdansk", "FETCH_SOURCES": "olx,morizon"},
+            base=self.base(),
+            fetch_olx_html={"return_value": [olx_ad(9)]},
+            normalize={"side_effect": lambda o, c, t: row(100 + len(c) * 10 + len(t), "OLX", city=c)},
+            fetch_morizon={"side_effect": err})
+        self.assertEqual(m["fetch_morizon"].call_count, 2)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
