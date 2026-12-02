@@ -423,13 +423,17 @@ class SplitMergeTest(unittest.TestCase):
     def test_stale_foreign_source_dropped(self):
         old = {"olx": "2026-12-02T01:00:00+00:00", "otodom": "2026-12-02T11:40:00+00:00",
                "morizon": "2026-12-02T11:30:00+00:00"}
-        keep, fetched = F.merge_foreign(self.base(old), ["otodom"], F.new_source_stats(), now=self.NOW)
+        stats = F.new_source_stats()
+        stats["otodom"]["ok"] = 1
+        keep, fetched = F.merge_foreign(self.base(old), ["otodom"], stats, now=self.NOW)
         self.assertEqual([l["id"] for l in keep], ["morizon-3"])       # VPS-фетчер молчит >6ч
         self.assertNotIn("olx", fetched)
 
     def test_legacy_file_without_fetched_at_uses_generated_at(self):
         b = self.base({})
-        keep, _ = F.merge_foreign(b, ["olx", "morizon"], F.new_source_stats(), now=self.NOW)
+        stats = F.new_source_stats()
+        stats["olx"]["ok"] = stats["morizon"]["ok"] = 1
+        keep, _ = F.merge_foreign(b, ["olx", "morizon"], stats, now=self.NOW)
         self.assertEqual([l["id"] for l in keep], ["otodom-2"])
 
     def test_own_source_without_rows_keeps_old_stamp(self):
@@ -470,7 +474,8 @@ class SplitMergeTest(unittest.TestCase):
         self.assertIsNone(code)
         self.assertEqual(m["fetch_olx_html"].call_count, 0)
         srcs = {l["source"] for l in data["listings"]}
-        self.assertEqual(srcs, {"OLX", "Morizon"})     # OLX из базы, Morizon свежий
+        # OLX из базы, Morizon свежий, Otodom вернул пусто — держим прежние из базы
+        self.assertEqual(srcs, {"OLX", "Morizon", "Otodom"})
         self.assertNotIn("morizon-3", [l["id"] for l in data["listings"]])   # старый Morizon заменён
         self.assertIn("fetched_at", data)
 
@@ -519,6 +524,31 @@ class DeadlineTest(unittest.TestCase):
             data = json.load(open(os.path.join(d, "l.json"), encoding="utf-8"))
         self.assertEqual(mz.call_count, 2)                 # третий запрос уже за потолком
         self.assertEqual({l["source"] for l in data["listings"]}, {"Morizon"})
+
+
+
+class SlowSourceTest(unittest.TestCase):
+    """02.12: Morizon отвечал по минуте — 4 таймаута, 330 объявлений выпали."""
+    NOW, base, run_main = SplitMergeTest.NOW, SplitMergeTest.base, SplitMergeTest.run_main
+
+    def test_own_source_without_rows_kept_from_base(self):
+        stats = F.new_source_stats()
+        stats["olx"]["ok"] = 5                     # OLX собрался, Morizon — ноль
+        stats["morizon"]["errors"] = 2
+        keep, fetched = F.merge_foreign(self.base(), ["olx", "morizon"], stats, now=self.NOW)
+        self.assertEqual(sorted(l["id"] for l in keep), ["morizon-3", "otodom-2"])
+        self.assertEqual(stats["morizon"], {"ok": 0, "errors": 2})   # здоровье честно DOWN
+        self.assertEqual(fetched["morizon"], "2026-12-02T11:30:00+00:00")  # штамп старый
+
+    def test_two_timeouts_in_a_row_stop_source(self):
+        code, data, m = self.run_main(
+            {"FETCH_CITIES": "krakow,lodz,gdansk", "FETCH_SOURCES": "olx,morizon"},
+            base=self.base(),
+            fetch_olx_html={"return_value": [olx_ad(9)]},
+            normalize={"side_effect": lambda o, c, t: row(100 + len(c) * 10 + len(t), "OLX", city=c)},
+            fetch_morizon={"side_effect": TimeoutError("The read operation timed out")})
+        self.assertEqual(m["fetch_morizon"].call_count, 2)        # не 6
+        self.assertIn("morizon-3", [l["id"] for l in data["listings"]])  # старые на месте
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
