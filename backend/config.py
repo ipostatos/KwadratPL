@@ -63,6 +63,10 @@ GH_DISPATCH_TOKEN = os.environ.get("GH_DISPATCH_TOKEN", "")
 FETCHER_REPO = os.environ.get("FETCHER_REPO", "ipostatos/kwadratpl-fetcher")
 FETCHER_WORKFLOW = os.environ.get("FETCHER_WORKFLOW", "fetch.yml")
 STALE_MIN = int(os.environ.get("STALE_MIN", "35"))
+# источники, которые собирает GitHub-фетчер: свежесть меряем по их
+# fetched_at, а не по generated_at — ленту каждые 20 мин обновляет VPS-фетчер
+# (OLX+Morizon), и по generated_at вотчдог Otodom не дёргал никогда (02.12)
+WATCH_SOURCES = [s.strip() for s in os.environ.get("WATCH_SOURCES", "otodom").split(",") if s.strip()]
 
 # ── Google Places (New) — доп. слой оценки локаций (geo.py) ────────────────
 # Пусто = слой выключен, инструмент работает на чистом OSM. При заданном ключе

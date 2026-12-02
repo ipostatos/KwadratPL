@@ -1,7 +1,8 @@
 # ===========================================================================
 # Вотчдог свежести данных: GH Actions cron фетчера троттлится (реальные
 # прогоны раз в 1.5–2.5 ч вместо */5 — известное ограничение бесплатных
-# scheduled workflows). Если listings.json старше STALE_MIN минут — дёргаем
+# scheduled workflows; с 23.08 расписание не срабатывает вовсе). Если источники
+# GitHub-фетчера (WATCH_SOURCES) собраны дольше STALE_MIN минут назад — дёргаем
 # workflow_dispatch боевого фетчера сами. OLX с IP VPS отдаёт 403, поэтому
 # фетчить локально нельзя — но дёргать GitHub API можно.
 #
@@ -16,21 +17,39 @@ import urllib.request
 from datetime import datetime, timezone
 
 from config import (FETCHER_REPO, FETCHER_WORKFLOW, GH_DISPATCH_TOKEN,
-                    LISTINGS_PATH, STALE_MIN, log)
+                    LISTINGS_PATH, STALE_MIN, WATCH_SOURCES, log)
 
 CHECK_EVERY = 300          # сек между проверками
 DISPATCH_COOLDOWN = 25 * 60  # сек: не дёргать чаще (прогон фетчера ~3-5 мин)
 
 
+def _age_min(stamp, now):
+    ts = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    return (now - ts).total_seconds() / 60
+
+
 def data_age_min() -> float | None:
-    """Возраст listings.json в минутах по generated_at; None = нечитаем/нет."""
+    """Возраст данных GitHub-фетчера в минутах: самый старый fetched_at из
+    WATCH_SOURCES. Ленту каждые 20 мин переписывает VPS-фетчер, поэтому
+    generated_at свеж всегда, и по нему вотчдог Otodom не дёргал (02.12:
+    Otodom выпал из ленты на 10 ч). Источник без штампа = давно не собирался.
+    Старый файл без fetched_at — по generated_at. None = файл нечитаем/нет."""
     try:
         with open(LISTINGS_PATH, encoding="utf-8") as f:
             d = json.load(f)
-        ts = datetime.fromisoformat(d["generated_at"])
-        if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
-        return (datetime.now(timezone.utc) - ts).total_seconds() / 60
+        now = datetime.now(timezone.utc)
+        fetched = d.get("fetched_at")
+        if not isinstance(fetched, dict) or not WATCH_SOURCES:
+            return _age_min(d["generated_at"], now)
+        ages = []
+        for src in WATCH_SOURCES:
+            try:
+                ages.append(_age_min(fetched[src], now))
+            except (KeyError, TypeError, ValueError):
+                return None
+        return max(ages)
     except Exception:
         return None
 
@@ -63,8 +82,8 @@ async def watchdog_loop():
     if not GH_DISPATCH_TOKEN:
         log.info("fetch watchdog disabled: GH_DISPATCH_TOKEN not set")
         return
-    log.info("fetch watchdog on: dispatch %s/%s if data older than %d min",
-             FETCHER_REPO, FETCHER_WORKFLOW, STALE_MIN)
+    log.info("fetch watchdog on: dispatch %s/%s if %s older than %d min",
+             FETCHER_REPO, FETCHER_WORKFLOW, ",".join(WATCH_SOURCES) or "feed", STALE_MIN)
     last_dispatch = 0.0
     while True:
         try:
