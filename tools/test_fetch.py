@@ -380,7 +380,7 @@ class OlxHtmlTest(unittest.TestCase):
         body = olx_html([olx_ad(8)]).encode("utf-8")
         resp = mock.MagicMock()
         resp.__enter__.return_value = resp
-        resp.read.return_value = gzip.compress(body)
+        resp.read.side_effect = [gzip.compress(body), b""]
         resp.headers = {"Content-Encoding": "gzip"}
         with mock.patch.object(F.urllib.request, "urlopen", return_value=resp):
             self.assertEqual(F.fetch_html("https://x/"), body.decode("utf-8"))
@@ -489,6 +489,36 @@ class SplitMergeTest(unittest.TestCase):
             fetch_otodom={"side_effect": F.Blocked(403)})
         self.assertEqual((code, data), (1, None))
 
+
+
+
+class DeadlineTest(unittest.TestCase):
+    """Зависший прогон (02.12: 10 мин без ответа, systemd убил всё): потолок
+    на ответ и на прогон, собранное до потолка уходит."""
+
+    def test_slow_response_capped(self):
+        resp = mock.MagicMock()
+        resp.__enter__.return_value = resp
+        resp.read.side_effect = [b"x" * 10] * 1000
+        resp.headers = {}
+        clock = iter(range(0, 100000, 7))
+        with mock.patch.object(F.urllib.request, "urlopen", return_value=resp),                 mock.patch.object(F.time, "monotonic", lambda: next(clock)),                 mock.patch.object(F.time, "sleep"):
+            self.assertRaises(TimeoutError, F.fetch_html, "https://x/", 0)
+
+    def test_run_deadline_stops_sources_and_keeps_collected(self):
+        clock = [0.0]
+
+        def slow_morizon(city, rent):
+            clock[0] += 100           # каждый запрос «длится» 100 с
+            return [dict(MORIZON_OFFER)] if city == "krakow" else []
+
+        with tempfile.TemporaryDirectory() as d,                 mock.patch.dict(os.environ, {"FETCH_CITIES": "krakow,lodz,gdansk",
+                                             "FETCH_SOURCES": "morizon",
+                                             "FETCH_DEADLINE_S": "150"}),                 mock.patch.object(F, "fetch_morizon", side_effect=slow_morizon) as mz,                 mock.patch.object(F.time, "monotonic", lambda: clock[0]),                 mock.patch.object(F.time, "sleep"),                 mock.patch.object(F.sys, "argv", ["x", os.path.join(d, "l.json")]):
+            F.main()
+            data = json.load(open(os.path.join(d, "l.json"), encoding="utf-8"))
+        self.assertEqual(mz.call_count, 2)                 # третий запрос уже за потолком
+        self.assertEqual({l["source"] for l in data["listings"]}, {"Morizon"})
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
