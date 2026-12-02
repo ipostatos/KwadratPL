@@ -131,7 +131,7 @@
   // ряд trust-чипов: источник, частник/агентство, снижение цены, полнота, продавец, анти-скам
   function trustBadges(l) {
     var chips = [];
-    if (l.source) chips.push('<span class="tb src">' + esc(String(l.source)) + "</span>");
+    // название сайта-источника не показываем: ссылка «Открыть объявление» ведёт на оригинал
     if (l.agency === true) chips.push('<span class="tb agency">' + esc(I18N.t("ownerAgency")) + "</span>");
     else if (l.agency === false) chips.push('<span class="tb private">' + esc(I18N.t("ownerPrivate")) + "</span>");
     if (l.oldPrice && l.price && +l.oldPrice > +l.price)

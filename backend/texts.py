@@ -94,27 +94,27 @@ T = {
     "unit_short": {"ru": "zł/сутки", "pl": "zł/dobę", "ua": "zł/доба", "by": "zł/суткі", "en": "zł/day"},
     "start": {
         "ru": "👋 Привет! Я Kwadrat PL — новый опыт поиска жилья в Польше.\n\n"
-              "🏠 Квартиры и комнаты в 8 городах: объявления Otodom и Morizon без дублей.\n"
+              "🏠 Квартиры и комнаты в 8 городах: публичные объявления с польских сайтов, без дублей.\n"
               "🔔 Подпишитесь на поиск в приложении — новые объявления придут прямо сюда.\n"
               "📚 Внутри — гайды: кауция, договор, готовые фразы по-польски.\n\n"
               "Пусть дом найдётся! 🏠",
         "pl": "👋 Cześć! Jestem Kwadrat PL — nowe doświadczenie szukania mieszkania w Polsce.\n\n"
-              "🏠 Mieszkania i pokoje w 8 miastach: ogłoszenia z Otodom i Morizon bez duplikatów.\n"
+              "🏠 Mieszkania i pokoje w 8 miastach: publiczne ogłoszenia z polskich portali, bez duplikatów.\n"
               "🔔 Subskrybuj wyszukiwanie w aplikacji — nowe ogłoszenia trafią prosto tutaj.\n"
               "📚 W środku przewodniki: kaucja, umowa, gotowe wiadomości.\n\n"
               "Niech dom się znajdzie! 🏠",
         "ua": "👋 Привіт! Я Kwadrat PL — новий досвід пошуку житла в Польщі.\n\n"
-              "🏠 Квартири й кімнати у 8 містах: оголошення Otodom і Morizon без дублів.\n"
+              "🏠 Квартири й кімнати у 8 містах: публічні оголошення з польських сайтів, без дублів.\n"
               "🔔 Підпишіться на пошук у застосунку — нові оголошення надійдуть просто сюди.\n"
               "📚 Усередині — гайди: кауція, договір, готові фрази польською.\n\n"
               "Хай дім знайдеться! 🏠",
         "by": "👋 Прывітанне! Я Kwadrat PL — новы досвед пошуку жылля ў Польшчы.\n\n"
-              "🏠 Кватэры і пакоі ў 8 гарадах: аб'явы Otodom і Morizon без дубляў.\n"
+              "🏠 Кватэры і пакоі ў 8 гарадах: публічныя аб'явы з польскіх сайтаў, без дубляў.\n"
               "🔔 Падпішыцеся на пошук у праграме — новыя аб'явы прыйдуць проста сюды.\n"
               "📚 Унутры — гайды: задатак, дамова, гатовыя фразы па-польску.\n\n"
               "Няхай дом знойдзецца! 🏠",
         "en": "👋 Hi! I'm Kwadrat PL — a new way to find a home in Poland.\n\n"
-              "🏠 Flats and rooms in 8 cities: Otodom and Morizon listings, deduplicated.\n"
+              "🏠 Flats and rooms in 8 cities: public listings from Polish sites, deduplicated.\n"
               "🔔 Subscribe to a search in the app — new listings will arrive right here.\n"
               "📚 Inside: guides on deposits, contracts and ready-made Polish messages.\n\n"
               "May your home find you! 🏠",
@@ -227,8 +227,6 @@ def fmt_listing(l: dict, lang: str, sub: dict | None = None, deal_pct: float | N
     city = CITY.get(l.get("city"), {}).get(lang, str(l.get("city", "")))
     place = city + (f", {l['district']}" if l.get("district") else "")
     tags = []
-    if l.get("source"):
-        tags.append(str(l["source"]))
     if l.get("agency") is True:
         tags.append(_OWNER_LBL["agency"][lang])
     elif l.get("agency") is False:

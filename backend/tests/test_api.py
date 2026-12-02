@@ -203,7 +203,8 @@ def test_fmt_listing_rich():
          "floor": 3, "district": "Wola", "source": "Otodom", "agency": False, "title": "Ładne"}
     msg = backend.fmt_listing(l, "ru", {"city": "warszawa", "type": "long"})
     assert "3 200" in msg and "🛏" in msg and "📐 40 m²" in msg and "🏢 3" in msg
-    assert "📍 Варшава, Wola" in msg and "Otodom" in msg and "🔎" in msg
+    assert "📍 Варшава, Wola" in msg and "🔎" in msg
+    assert "Otodom" not in msg          # название сайта-источника в пушах не показываем
 
 
 async def test_notify_photo_vs_text(monkeypatch):
