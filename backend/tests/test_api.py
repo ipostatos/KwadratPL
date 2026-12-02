@@ -317,6 +317,51 @@ async def test_ai_cache_hit_from_db(client, auth):
     assert r.status_code == 200 and r.json()["cached"] is True and r.json()["title"] == "Cached"
 
 
+async def test_ai_uncached_uses_structured_output(client, auth, monkeypatch):
+    import json
+    from importlib import import_module
+
+    import anthropic
+
+    import routers.analyze as an
+
+    # SDK 2.x uses httpx2, earlier releases use http.
+    http = import_module("httpx2" if anthropic.__version__.startswith("2.") else "httpx")
+
+    _server_listings([{"id": "otodom-1", "city": "warszawa", "type": "long", "price": 3000}])
+    analysis = {"title": "Warsaw", "summary": [], "scam_level": "low", "scam_flags": []}
+    calls = []
+
+    def respond(request):
+        calls.append(json.loads(request.content))
+        return http.Response(200, json={
+            "id": "msg_test",
+            "type": "message",
+            "role": "assistant",
+            "model": an.ANALYZE_MODEL,
+            "content": [{"type": "text", "text": json.dumps(analysis)}],
+            "stop_reason": "end_turn",
+            "stop_sequence": None,
+            "usage": {"input_tokens": 20, "output_tokens": 10},
+        })
+
+    transport = http.MockTransport(respond)
+    async with anthropic.AsyncAnthropic(api_key="test-key", http_client=http.AsyncClient(
+        transport=transport,
+    )) as provider:
+        monkeypatch.setattr(an, "_ai_client", provider)
+        payload = {"listing": {"id": "otodom-1"}, "lang": "en"}
+        r = await client.post("/api/analyze", headers=auth, json=payload)
+        assert r.status_code == 200 and r.json() == {"cached": False, **analysis}
+        r = await client.post("/api/analyze", headers=auth, json=payload)
+        assert r.status_code == 200 and r.json() == {"cached": True, **analysis}
+
+    assert len(calls) == 1
+    assert calls[0]["output_config"]["format"] == {
+        "type": "json_schema", "schema": an.ANALYZE_SCHEMA,
+    }
+
+
 async def test_analyze_share(client, auth, monkeypatch):
     sent = []
 
@@ -478,3 +523,16 @@ async def test_source_down_alerts_admin_once_per_day(client, ingest_headers, mon
     assert len(alerts) == 1 and "olx" in alerts[0] and "otodom" not in alerts[0]
     h = (await client.get("/api/health")).json()
     assert h["sources"] == {"olx": 0, "otodom": 1}
+
+
+def test_ai_sdk_guard_detects_old_sdk(monkeypatch):
+    # SDK <0.77 не знает output_config → AI должен выключаться, а не 502 на каждый клик
+    import config
+    from anthropic.resources.messages import AsyncMessages
+    assert config._ai_sdk_ok()
+
+    async def old_create(self, *, model, max_tokens, messages, system=None):
+        pass
+
+    monkeypatch.setattr(AsyncMessages, "create", old_create)
+    assert not config._ai_sdk_ok()

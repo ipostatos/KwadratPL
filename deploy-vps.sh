@@ -38,5 +38,9 @@ rsync -a --chown=kwadratpl:kwadratpl --delete \
   --exclude='.venv/' \
   --exclude='__pycache__/' \
   backend/ "$REMOTE:$DEST/backend/"
+# Зависимости ДО рестарта и из уже синкнутого файла (тот же, что задеплоен).
+# venv /opt/kwadratpl/.venv принадлежит root — ставим тем, кем подключились.
+# Нет venv (новый сервер) → пропускаем с подсказкой, как и рестарт ниже.
+ssh "$REMOTE" "if [ -x '$DEST/.venv/bin/python' ]; then '$DEST/.venv/bin/python' -m pip install -q --disable-pip-version-check -r '$DEST/backend/requirements.txt' && '$DEST/.venv/bin/python' -m pip check; else echo 'нет $DEST/.venv — зависимости не ставлю (см. README)'; fi"
 ssh "$REMOTE" "systemctl restart kwadratpl-api 2>/dev/null || echo 'kwadratpl-api не установлен (см. README)'"
 echo "OK deployed to $REMOTE"
