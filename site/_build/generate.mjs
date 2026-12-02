@@ -161,26 +161,28 @@ const FEATURE_ICONS = ["search", "bell", "shield-check", "zap", "calculator", "b
 
 // ── факты о данных: ЕДИНЫЙ источник для всех текстов сайта ─────────────────
 // Откуда объявления, как часто обновляются, что именно ищет бот. Поменялись
-// источники (например, вернулся OLX) — правим только здесь и перегенерируем.
+// формулировки источников — правим только здесь и перегенерируем. Названия
+// площадок в текстах сайта не упоминаем: только «публичные объявления с польских сайтов».
 // Правило владельца: на сайте только то, что реально работает.
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const CLAIMS = {
-  ru: { src: "Otodom и Morizon", fresh: "несколько раз в день",
+  ru: { src: "польских сайтов недвижимости", nom: "объявления с разных сайтов", fresh: "несколько раз в день",
         owner: "Видно, кто сдаёт: собственник или агентство" },
-  ua: { src: "Otodom і Morizon", fresh: "кілька разів на день",
+  ua: { src: "польських сайтів нерухомості", nom: "оголошення з різних сайтів", fresh: "кілька разів на день",
         owner: "Видно, хто здає: власник чи агентство" },
-  by: { src: "Otodom і Morizon", fresh: "некалькі разоў на дзень",
+  by: { src: "польскіх сайтаў нерухомасці", nom: "аб'явы з розных сайтаў", fresh: "некалькі разоў на дзень",
         owner: "Відаць, хто здае: уласнік ці агенцтва" },
-  pl: { src: "Otodom i Morizon", fresh: "kilka razy dziennie",
+  pl: { src: "polskich portali nieruchomości", nom: "ogłoszenia z różnych portali", fresh: "kilka razy dziennie",
         owner: "Widać, kto wynajmuje: właściciel czy biuro" },
-  en: { src: "Otodom and Morizon", fresh: "several times a day",
+  en: { src: "Polish property sites", nom: "listings from many sites", fresh: "several times a day",
         owner: "See who's renting: owner or agency" },
 };
 
 // ── контент по языкам ───────────────────────────────────────────────────────
 const C = {
   ru: {
-    title: `Аренда жилья в Польше: ${CLAIMS.ru.src} в одном боте — Kwadrat PL`,
-    desc: `Аренда квартир и комнат в Польше: ${CLAIMS.ru.src} в одном боте. Карта объявлений и оценка локации Варшавы, уведомления, AI-разбор. Бесплатно.`,
+    title: `Аренда жилья в Польше: ${CLAIMS.ru.nom} в одном боте — Kwadrat PL`,
+    desc: `Аренда квартир и комнат в Польше: ${CLAIMS.ru.nom} в одном боте. Карта объявлений и оценка локации Варшавы, уведомления, AI-разбор. Бесплатно.`,
     eyebrow: "Telegram-бот для аренды в Польше",
     h1: "Аренда жилья в Польше: пусть дом найдётся сам",
     lead: `Kwadrat PL собирает свежие объявления с ${CLAIMS.ru.src} в один Telegram-бот. Подпишитесь на поиск — новые квартиры и комнаты придут прямо в чат.`,
@@ -191,7 +193,7 @@ const C = {
     trust: ["Бесплатно", CLAIMS.ru.owner, `Свежие объявления ${CLAIMS.ru.fresh}`, "AI-разбор + анти-скам"],
     featuresTitle: "Почему Kwadrat PL",
     features: [
-      { t: "Две площадки в одном поиске", d: `Квартиры на долгий срок и комнаты с ${CLAIMS.ru.src}. Одинаковые объявления с разных сайтов объединяются — без дублей в ленте.` },
+      { t: "Несколько сайтов в одном поиске", d: `Квартиры на долгий срок и комнаты с ${CLAIMS.ru.src}. Одинаковые объявления с разных сайтов объединяются — без дублей в ленте.` },
       { t: "Уведомления о новом", d: `Подпишитесь на свой поиск — новое подходящее жильё придёт в чат, как только попадёт в базу (обновляем ${CLAIMS.ru.fresh}). Тихие часы ночью и пауза командой /off.` },
       { t: "Справедливая цена и анти-скам", d: "Бейдж «ниже/выше рынка района» по нашим данным и предупреждение о подозрительно дешёвых объявлениях — типичная приманка мошенников." },
       { t: "AI-разбор объявления", d: "Одна кнопка: перевод объявления на ваш язык, выжимка главного и оценка риска мошенничества по тексту." },
@@ -251,13 +253,13 @@ const C = {
       flygo: "Дешёвые перелёты из Польши: Ryanair и Wizz Air, умные склейки маршрутов и уведомления о падении цен.",
       obshak: "Совместные расходы компании без неловкости: AI-сканер чеков, «кто кому сколько» и расчёт в один тап.",
     },
-    footAbout: `Kwadrat PL — поиск аренды жилья в Польше на 5 языках: русский, украинский, белорусский, польский, английский. ${CLAIMS.ru.src} в одном боте.`,
+    footAbout: `Kwadrat PL — поиск аренды жилья в Польше на 5 языках: русский, украинский, белорусский, польский, английский. ${cap(CLAIMS.ru.nom)} в одном боте.`,
     footLang: "Язык",
     footRights: "Не является агентством недвижимости. Все объявления принадлежат их источникам.",
   },
   ua: {
-    title: `Оренда житла в Польщі: ${CLAIMS.ua.src} в одному боті — Kwadrat PL`,
-    desc: `Оренда квартир і кімнат у Польщі: ${CLAIMS.ua.src} в одному боті. Мапа оголошень і оцінка локації Варшави, сповіщення, AI-розбір. Безкоштовно.`,
+    title: `Оренда житла в Польщі: ${CLAIMS.ua.nom} в одному боті — Kwadrat PL`,
+    desc: `Оренда квартир і кімнат у Польщі: ${CLAIMS.ua.nom} в одному боті. Мапа оголошень і оцінка локації Варшави, сповіщення, AI-розбір. Безкоштовно.`,
     eyebrow: "Telegram-бот для оренди в Польщі",
     h1: "Оренда житла в Польщі: хай дім знайдеться сам",
     lead: `Kwadrat PL збирає свіжі оголошення з ${CLAIMS.ua.src} в один Telegram-бот. Підпишіться на пошук — нові квартири й кімнати надійдуть просто в чат.`,
@@ -268,7 +270,7 @@ const C = {
     trust: ["Безкоштовно", CLAIMS.ua.owner, `Свіжі оголошення ${CLAIMS.ua.fresh}`, "AI-розбір + анти-скам"],
     featuresTitle: "Чому Kwadrat PL",
     features: [
-      { t: "Два майданчики в одному пошуку", d: `Квартири на тривалий строк і кімнати з ${CLAIMS.ua.src}. Однакові оголошення з різних сайтів об'єднуються — без дублів у стрічці.` },
+      { t: "Кілька сайтів в одному пошуку", d: `Квартири на тривалий строк і кімнати з ${CLAIMS.ua.src}. Однакові оголошення з різних сайтів об'єднуються — без дублів у стрічці.` },
       { t: "Сповіщення про нове", d: `Підпишіться на свій пошук — нове відповідне житло надійде в чат, щойно потрапить у базу (оновлюємо ${CLAIMS.ua.fresh}). Тихі години вночі та пауза командою /off.` },
       { t: "Справедлива ціна й анти-скам", d: "Бейдж «нижче/вище ринку району» за нашими даними та попередження про підозріло дешеві оголошення — типову приманку шахраїв." },
       { t: "AI-розбір оголошення", d: "Одна кнопка: переклад оголошення вашою мовою, вижимка головного й оцінка ризику шахрайства за текстом." },
@@ -328,16 +330,16 @@ const C = {
       flygo: "Дешеві перельоти з Польщі: Ryanair і Wizz Air, розумні стикування маршрутів і сповіщення про падіння цін.",
       obshak: "Спільні витрати компанії без незручності: AI-сканер чеків, «хто кому скільки» і розрахунок в один тап.",
     },
-    footAbout: `Kwadrat PL — пошук оренди житла в Польщі 5 мовами: українська, російська, білоруська, польська, англійська. ${CLAIMS.ua.src} в одному боті.`,
+    footAbout: `Kwadrat PL — пошук оренди житла в Польщі 5 мовами: українська, російська, білоруська, польська, англійська. ${cap(CLAIMS.ua.nom)} в одному боті.`,
     footLang: "Мова",
     footRights: "Не є агентством нерухомості. Усі оголошення належать їхнім джерелам.",
   },
   pl: {
-    title: `Wynajem mieszkań w Polsce: ${CLAIMS.pl.src} w jednym bocie — Kwadrat PL`,
-    desc: `Mieszkania i pokoje na wynajem: ${CLAIMS.pl.src} w jednym bocie. Mapa ogłoszeń i ocena lokalizacji w Warszawie, powiadomienia, analiza AI. Za darmo.`,
+    title: `Wynajem mieszkań w Polsce: ${CLAIMS.pl.nom} w jednym bocie — Kwadrat PL`,
+    desc: `Mieszkania i pokoje na wynajem: ${CLAIMS.pl.nom} w jednym bocie. Mapa ogłoszeń i ocena lokalizacji w Warszawie, powiadomienia, analiza AI. Za darmo.`,
     eyebrow: "Bot Telegram do wynajmu w Polsce",
     h1: "Wynajem mieszkania w Polsce — niech dom znajdzie się sam",
-    lead: `Kwadrat PL zbiera świeże ogłoszenia z ${CLAIMS.pl.src} w jednym bocie Telegram. Zasubskrybuj wyszukiwanie — nowe mieszkania i pokoje trafią prosto na czat.`,
+    lead: `Kwadrat PL zbiera świeże ogłoszenia z ${CLAIMS.pl.nom} w jednym bocie Telegram. Zasubskrybuj wyszukiwanie — nowe mieszkania i pokoje trafią prosto na czat.`,
     ctaPrimary: "Otwórz bota w Telegramie",
     ctaNote: "Bez rejestracji · 5 języków · w Telegramie",
     donateText: "Kwadrat PL jest darmowy i bez reklam. Wpłaty pokrywają koszty domeny, serwera, analizy AI i Google API.",
@@ -345,7 +347,7 @@ const C = {
     trust: ["Za darmo", CLAIMS.pl.owner, `Świeże ogłoszenia ${CLAIMS.pl.fresh}`, "Analiza AI + anti-scam"],
     featuresTitle: "Dlaczego Kwadrat PL",
     features: [
-      { t: "Dwa portale w jednym wyszukiwaniu", d: `Mieszkania na dłużej i pokoje z ${CLAIMS.pl.src}. Te same ogłoszenia z różnych serwisów są łączone — bez duplikatów na liście.` },
+      { t: "Kilka portali w jednym wyszukiwaniu", d: `Mieszkania na dłużej i pokoje z ${CLAIMS.pl.src}. Te same ogłoszenia z różnych serwisów są łączone — bez duplikatów na liście.` },
       { t: "Powiadomienia o nowościach", d: `Zasubskrybuj swoje wyszukiwanie — nowe pasujące lokum trafi na czat, gdy tylko pojawi się w bazie (odświeżamy ${CLAIMS.pl.fresh}). Cisza nocna i pauza komendą /off.` },
       { t: "Uczciwa cena i anti-scam", d: "Znacznik „poniżej/powyżej rynku dzielnicy” z naszych danych i ostrzeżenie o podejrzanie tanich ogłoszeniach — typowej przynęcie oszustów." },
       { t: "Analiza AI ogłoszenia", d: "Jeden przycisk: tłumaczenie ogłoszenia na Twój język, streszczenie najważniejszego i ocena ryzyka oszustwa na podstawie treści." },
@@ -405,13 +407,13 @@ const C = {
       flygo: "Tanie loty z Polski: Ryanair i Wizz Air, sprytne łączenie tras i powiadomienia o spadkach cen.",
       obshak: "Wspólne wydatki ekipy bez skrępowania: skaner paragonów AI, „kto komu ile” i rozliczenie jednym tapnięciem.",
     },
-    footAbout: `Kwadrat PL — wyszukiwanie mieszkań na wynajem w Polsce, 5 języków interfejsu. ${CLAIMS.pl.src} w jednym bocie Telegram.`,
+    footAbout: `Kwadrat PL — wyszukiwanie mieszkań na wynajem w Polsce, 5 języków interfejsu. ${cap(CLAIMS.pl.nom)} w jednym bocie Telegram.`,
     footLang: "Język",
     footRights: "To nie jest agencja nieruchomości. Wszystkie ogłoszenia należą do ich źródeł.",
   },
   en: {
-    title: `Rent a home in Poland: ${CLAIMS.en.src} in one bot — Kwadrat PL`,
-    desc: `Flats and rooms for rent in Poland: ${CLAIMS.en.src} in one bot. Warsaw listings map and location score, alerts, AI breakdown. Free.`,
+    title: `Rent a home in Poland: ${CLAIMS.en.nom} in one bot — Kwadrat PL`,
+    desc: `Flats and rooms for rent in Poland: ${CLAIMS.en.nom} in one bot. Warsaw listings map and location score, alerts, AI breakdown. Free.`,
     eyebrow: "Telegram bot for renting in Poland",
     h1: "Rent an apartment in Poland — let your home find you",
     lead: `Kwadrat PL gathers fresh listings from ${CLAIMS.en.src} into one Telegram bot. Subscribe to a search and new flats and rooms land right in your chat.`,
@@ -422,7 +424,7 @@ const C = {
     trust: ["Free", CLAIMS.en.owner, `Fresh listings ${CLAIMS.en.fresh}`, "AI breakdown + anti-scam"],
     featuresTitle: "Why Kwadrat PL",
     features: [
-      { t: "Two portals in one search", d: `Long-term flats and rooms from ${CLAIMS.en.src}. The same listing across sites is merged — no duplicates in your feed.` },
+      { t: "Several sites in one search", d: `Long-term flats and rooms from ${CLAIMS.en.src}. The same listing across sites is merged — no duplicates in your feed.` },
       { t: "New-listing alerts", d: `Subscribe to your search and matching homes reach your chat as soon as they hit our database (refreshed ${CLAIMS.en.fresh}). Quiet hours at night and pause with /off.` },
       { t: "Fair price & anti-scam", d: "A below/above district-market badge from our own data, plus a warning on suspiciously cheap listings — a classic scam bait." },
       { t: "AI listing breakdown", d: "One button: translate the listing into your language, summarise the essentials and score the scam risk from the text." },
@@ -482,13 +484,13 @@ const C = {
       flygo: "Cheap flights from Poland: Ryanair and Wizz Air, smart route combos and price-drop alerts.",
       obshak: "Group expenses without the awkwardness: an AI receipt scanner, who-owes-whom and one-tap settling.",
     },
-    footAbout: `Kwadrat PL — finding rental homes in Poland, with a 5-language interface. ${CLAIMS.en.src} in one Telegram bot.`,
+    footAbout: `Kwadrat PL — finding rental homes in Poland, with a 5-language interface. ${cap(CLAIMS.en.nom)} in one Telegram bot.`,
     footLang: "Language",
     footRights: "Not a real-estate agency. All listings belong to their sources.",
   },
   by: {
-    title: `Арэнда жылля ў Польшчы: ${CLAIMS.by.src} у адным боце — Kwadrat PL`,
-    desc: `Арэнда кватэр і пакояў у Польшчы: ${CLAIMS.by.src} у адным боце. Мапа аб'яў і ацэнка лакацыі Варшавы, апавяшчэнні, AI-разбор. Бясплатна.`,
+    title: `Арэнда жылля ў Польшчы: ${CLAIMS.by.nom} у адным боце — Kwadrat PL`,
+    desc: `Арэнда кватэр і пакояў у Польшчы: ${CLAIMS.by.nom} у адным боце. Мапа аб'яў і ацэнка лакацыі Варшавы, апавяшчэнні, AI-разбор. Бясплатна.`,
     eyebrow: "Telegram-бот для арэнды ў Польшчы",
     h1: "Арэнда жылля ў Польшчы: хай дом знойдзецца сам",
     lead: `Kwadrat PL збірае свежыя аб'явы з ${CLAIMS.by.src} у адзін Telegram-бот. Падпішыцеся на пошук — новыя кватэры і пакоі прыйдуць проста ў чат.`,
@@ -499,7 +501,7 @@ const C = {
     trust: ["Бясплатна", CLAIMS.by.owner, `Свежыя аб'явы ${CLAIMS.by.fresh}`, "AI-разбор + анты-скам"],
     featuresTitle: "Чаму Kwadrat PL",
     features: [
-      { t: "Дзве пляцоўкі ў адным пошуку", d: `Кватэры на доўгі тэрмін і пакоі з ${CLAIMS.by.src}. Аднолькавыя аб'явы з розных сайтаў аб'ядноўваюцца — без дублёў у стужцы.` },
+      { t: "Некалькі сайтаў у адным пошуку", d: `Кватэры на доўгі тэрмін і пакоі з ${CLAIMS.by.src}. Аднолькавыя аб'явы з розных сайтаў аб'ядноўваюцца — без дублёў у стужцы.` },
       { t: "Апавяшчэнні пра новае", d: `Падпішыцеся на свой пошук — новае прыдатнае жыллё прыйдзе ў чат, як толькі трапіць у базу (абнаўляем ${CLAIMS.by.fresh}). Ціхія гадзіны ўначы і паўза камандай /off.` },
       { t: "Справядлівая цана і анты-скам", d: "Бэйдж «ніжэй/вышэй рынку раёна» па нашых даных і папярэджанне пра падазрона танныя аб'явы — тыповая прынада шахраяў." },
       { t: "AI-разбор аб'явы", d: "Адна кнопка: пераклад аб'явы на вашу мову, выжымка галоўнага і ацэнка рызыкі шахрайства па тэксце." },
@@ -559,7 +561,7 @@ const C = {
       flygo: "Танныя пералёты з Польшчы: Ryanair і Wizz Air, разумныя стыкоўкі маршрутаў і апавяшчэнні пра падзенне цэн.",
       obshak: "Супольныя выдаткі кампаніі без няёмкасці: AI-сканер чэкаў, «хто каму колькі» і разлік у адзін тап.",
     },
-    footAbout: `Kwadrat PL — пошук арэнды жылля ў Польшчы на 5 мовах: руская, украінская, беларуская, польская, англійская. ${CLAIMS.by.src} у адным боце.`,
+    footAbout: `Kwadrat PL — пошук арэнды жылля ў Польшчы на 5 мовах: руская, украінская, беларуская, польская, англійская. ${cap(CLAIMS.by.nom)} у адным боце.`,
     footLang: "Мова",
     footRights: "Не з'яўляецца агенцтвам нерухомасці. Усе аб'явы належаць іх крыніцам.",
   },
@@ -1434,19 +1436,19 @@ const CITY_LEAD = {
 
 const CITY_SEO = {
   ru: { title: (inCity) => `Аренда квартир и комнат ${inCity} — Kwadrat PL`,
-    desc: (inCity) => `Ищите квартиру или комнату ${inCity}: ${CLAIMS.ru.src} в одном Telegram-боте. Уведомления о новых объявлениях, справедливая цена, бесплатно.`,
+    desc: (inCity) => `Ищите квартиру или комнату ${inCity}: ${CLAIMS.ru.nom} в одном Telegram-боте. Уведомления о новых объявлениях, справедливая цена, бесплатно.`,
     h1: (inCity) => `Аренда жилья ${inCity}`, districts: "Районы", faqTitle: "Частые вопросы" },
   pl: { title: (inCity) => `Wynajem mieszkań i pokoi ${inCity} — Kwadrat PL`,
-    desc: (inCity) => `Szukaj mieszkania lub pokoju ${inCity}: ${CLAIMS.pl.src} w jednym bocie Telegram. Powiadomienia o nowych ogłoszeniach, uczciwa cena, za darmo.`,
+    desc: (inCity) => `Szukaj mieszkania lub pokoju ${inCity}: ${CLAIMS.pl.nom} w jednym bocie Telegram. Powiadomienia o nowych ogłoszeniach, uczciwa cena, za darmo.`,
     h1: (inCity) => `Wynajem mieszkań ${inCity}`, districts: "Dzielnice", faqTitle: "Najczęstsze pytania" },
   ua: { title: (inCity) => `Оренда квартир і кімнат ${inCity} — Kwadrat PL`,
-    desc: (inCity) => `Шукайте квартиру чи кімнату ${inCity}: ${CLAIMS.ua.src} в одному Telegram-боті. Сповіщення про нові оголошення, справедлива ціна, безкоштовно.`,
+    desc: (inCity) => `Шукайте квартиру чи кімнату ${inCity}: ${CLAIMS.ua.nom} в одному Telegram-боті. Сповіщення про нові оголошення, справедлива ціна, безкоштовно.`,
     h1: (inCity) => `Оренда житла ${inCity}`, districts: "Райони", faqTitle: "Часті запитання" },
   en: { title: (inCity) => `Flats and rooms for rent ${inCity} — Kwadrat PL`,
-    desc: (inCity) => `Find a flat or room ${inCity}: ${CLAIMS.en.src} in one Telegram bot. Alerts on new listings, fair-price check, free to use.`,
+    desc: (inCity) => `Find a flat or room ${inCity}: ${CLAIMS.en.nom} in one Telegram bot. Alerts on new listings, fair-price check, free to use.`,
     h1: (inCity) => `Renting a home ${inCity}`, districts: "Districts", faqTitle: "FAQ" },
   by: { title: (inCity) => `Арэнда кватэр і пакояў ${inCity} — Kwadrat PL`,
-    desc: (inCity) => `Шукайце кватэру ці пакой ${inCity}: ${CLAIMS.by.src} у адным Telegram-боце. Апавяшчэнні пра новыя аб'явы, справядлівая цана, бясплатна.`,
+    desc: (inCity) => `Шукайце кватэру ці пакой ${inCity}: ${CLAIMS.by.nom} у адным Telegram-боце. Апавяшчэнні пра новыя аб'явы, справядлівая цана, бясплатна.`,
     h1: (inCity) => `Арэнда жылля ${inCity}`, districts: "Раёны", faqTitle: "Частыя пытанні" },
 };
 
