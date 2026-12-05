@@ -34,7 +34,7 @@
 <meta name="twitter:title" content="Калькулятор аренды: сколько нужно денег на заезд в Польше">
 <meta name="twitter:description" content="Реальная стоимость аренды: czynsz, administracyjny, media, кауция и комиссия агента — сколько нужно при заезде и сколько выходит в месяц.">
 <meta name="twitter:image" content="https://kwadratpl.pl/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","@id":"https://kwadratpl.pl/guides/koszty/#article","headline":"Калькулятор заезда","description":"Реальная стоимость аренды: czynsz, administracyjny, media, кауция и комиссия агента — сколько нужно при заезде и сколько выходит в месяц.","inLanguage":"ru","datePublished":"2026-07-13","dateModified":"2026-12-02","url":"https://kwadratpl.pl/guides/koszty/","mainEntityOfPage":"https://kwadratpl.pl/guides/koszty/","author":{"@id":"https://kwadratpl.pl/#org"},"publisher":{"@id":"https://kwadratpl.pl/#org"}},{"@type":"BreadcrumbList","@id":"https://kwadratpl.pl/guides/koszty/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Kwadrat PL","item":"https://kwadratpl.pl/"},{"@type":"ListItem","position":2,"name":"Гайды для арендатора","item":"https://kwadratpl.pl/guides/"},{"@type":"ListItem","position":3,"name":"Калькулятор заезда","item":"https://kwadratpl.pl/guides/koszty/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://kwadratpl.pl/#org","name":"Kwadrat PL","alternateName":"KwadratPL","url":"https://kwadratpl.pl/","logo":{"@type":"ImageObject","url":"https://kwadratpl.pl/icon-512.png","width":512,"height":512},"sameAs":["https://t.me/KwadratPLBot"]},{"@type":"WebSite","@id":"https://kwadratpl.pl/#website","url":"https://kwadratpl.pl/","name":"Kwadrat PL","publisher":{"@id":"https://kwadratpl.pl/#org"}},{"@type":"WebPage","@id":"https://kwadratpl.pl/guides/koszty/#webpage","url":"https://kwadratpl.pl/guides/koszty/","name":"Калькулятор аренды: сколько нужно денег на заезд в Польше","inLanguage":"ru","isPartOf":{"@id":"https://kwadratpl.pl/#website"},"breadcrumb":{"@id":"https://kwadratpl.pl/guides/koszty/#breadcrumb"}},{"@type":"Article","@id":"https://kwadratpl.pl/guides/koszty/#article","headline":"Калькулятор заезда","description":"Реальная стоимость аренды: czynsz, administracyjny, media, кауция и комиссия агента — сколько нужно при заезде и сколько выходит в месяц.","inLanguage":"ru","datePublished":"2026-07-13","dateModified":"2026-12-05","url":"https://kwadratpl.pl/guides/koszty/","mainEntityOfPage":{"@id":"https://kwadratpl.pl/guides/koszty/#webpage"},"image":{"@type":"ImageObject","url":"https://kwadratpl.pl/og.png","width":1200,"height":630},"author":{"@id":"https://kwadratpl.pl/#org"},"publisher":{"@id":"https://kwadratpl.pl/#org"}},{"@type":"BreadcrumbList","@id":"https://kwadratpl.pl/guides/koszty/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Kwadrat PL","item":"https://kwadratpl.pl/"},{"@type":"ListItem","position":2,"name":"Гайды для арендатора","item":"https://kwadratpl.pl/guides/"},{"@type":"ListItem","position":3,"name":"Калькулятор заезда","item":"https://kwadratpl.pl/guides/koszty/"}]}]}</script>
 <style>
 :root{
   color-scheme:light dark;
@@ -185,7 +185,7 @@ footer{ border-top:.5px solid var(--border); padding:36px 0; margin-top:20px }
 </header>
 <main><div class="wrap"><div class="crumb"><a href="https://kwadratpl.pl/">Kwadrat PL</a> / <a href="https://kwadratpl.pl/guides/">Гайды для арендатора</a> / <span>Калькулятор заезда</span></div>
     <h1 class="art-h1">Калькулятор заезда</h1>
-    <p class="art-updated">Обновлено: <time datetime="2026-12-02">2026-12-02</time></p>
+    <p class="art-updated">Обновлено: <time datetime="2026-12-05">2026-12-05</time></p>
     
     <div class="art-cta"><a class="btn" href="https://t.me/KwadratPLBot" rel="noopener"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg> Открыть бота в Telegram</a></div>
     <p class="art-lead">Сколько денег нужно, чтобы заехать, и сколько квартира стоит в месяц на самом деле.</p>
@@ -243,7 +243,31 @@ footer{ border-top:.5px solid var(--border); padding:36px 0; margin-top:20px }
   if (q > 0) document.getElementById("k_czynsz").value = Math.round(q);
   calc();
 })();
-</script></div></main>
+</script>
+    <div class="gsec" style="margin-top:12px"><h2 class="h2">Из чего складывается стоимость аренды</h2>
+    <ul class="gl"><li><b>Czynsz najmu</b> — плата владельцу за саму квартиру. Именно эту сумму пишут в объявлении крупно.</li><li><b>Czynsz administracyjny</b> — платёж управляющей компании или жилищному кооперативу: обслуживание дома, вывоз мусора, часто вода и отопление. Его нередко указывают мелко или как «+ opłaty» — уточняйте заранее.</li><li><b>Media</b> — электричество, газ, интернет, иногда вода и отопление по счётчикам. Зимой счёт заметно выше.</li><li><b>Kaucja</b> — возвратный залог, на практике один-два месячных платежа. По закону владелец возвращает его в течение месяца после выезда.</li><li><b>Prowizja</b> — комиссия агентства, если квартиру сдаёт посредник. Чаще всего это 50–100% месячной аренды, иногда плюс VAT.</li></ul>
+    <p class="gp">При заезде обычно платят первый месяц, кауцию и комиссию, если она есть. Калькулятор выше считает эту сумму и реальный ежемесячный платёж — чтобы сравнивать объявления по полной цене, а не по цифре в заголовке.</p></div>
+    <h2 class="sec-h">Читайте также</h2>
+    <div class="grid2"><a class="hcard" href="https://kwadratpl.pl/guides/scam/">
+      <span class="ico-wrap"><svg class="ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <span><h3>Проверка на мошенника</h3><p>Пять минут проверки до звонка владельцу экономят месячную аренду. Главный приём — поиск по фотографиям.</p></span>
+    </a><a class="hcard" href="https://kwadratpl.pl/guides/kaucja/">
+      <span class="ico-wrap"><svg class="ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span>
+      <span><h3>Как вернуть кауцию</h3><p>Кауция (kaucja) — возвращаемый залог, а не подарок владельцу. Пошагово: как забрать её полностью.</p></span>
+    </a><a class="hcard" href="https://kwadratpl.pl/guides/umowa/">
+      <span class="ico-wrap"><svg class="ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+      <span><h3>Договор аренды: разбор</h3><p>Что должно быть в umowa najmu, какие пункты — красные флаги, и что значат все эти польские слова.</p></span>
+    </a><a class="hcard" href="https://kwadratpl.pl/guides/najem/">
+      <span class="ico-wrap"><svg class="ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <span><h3>Najem okazjonalny и meldunek: что знать арендатору</h3><p>najem okazjonalny, meldunek, karta pobytu — что это, что попросят при подписании и чего не стоит бояться. Особенно если снимаете как иностранец.</p></span>
+    </a><a class="hcard" href="https://kwadratpl.pl/guides/checklist/">
+      <span class="ico-wrap"><svg class="ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+      <span><h3>Чек-лист осмотра</h3><p>Отмечайте пункты прямо на просмотре — прогресс сохраняется на устройстве.</p></span>
+    </a><a class="hcard" href="https://kwadratpl.pl/guides/phrases/">
+      <span class="ico-wrap"><svg class="ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>
+      <span><h3>Фразы для владельца</h3><p>Готовые сообщения на грамотном польском: замените [поля] и отправьте. Владельцы отвечают охотнее тем, кто пишет по-польски.</p></span>
+    </a></div>
+    <p style="margin-top:18px"><a href="https://kwadratpl.pl/cities/" style="color:var(--link);font-weight:590">Аренда по городам Польши →</a></p></div></main>
 <footer>
   <div class="foot-grid">
     <div class="foot-about">
