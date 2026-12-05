@@ -70,7 +70,7 @@ A: Yes. Via the free Scriptable app you can add a home-screen widget showing the
 - [Renter guides](https://kwadratpl.pl/en/guides/)
 - [Cities](https://kwadratpl.pl/en/cities/)
 - [Privacy policy](https://kwadratpl.pl/en/privacy/)
-- [Support the project](https://buymeacoffee.com/ipostatos)
+- [Support the project](https://t.me/KwadratPLBot?start=donate)
 
 ## Last updated
 2026-12-05
