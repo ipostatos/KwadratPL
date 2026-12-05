@@ -1,0 +1,567 @@
+{
+ "generated_at": "2026-12-05T10:00:05+00:00",
+ "min_group": 6,
+ "cities": {
+  "warszawa": {
+   "long": {
+    "n": 80,
+    "price": 3700,
+    "ppm": 80,
+    "by_rooms": {
+     "1": {
+      "n": 12,
+      "price": 2750
+     },
+     "2": {
+      "n": 46,
+      "price": 3650
+     },
+     "3+": {
+      "n": 22,
+      "price": 5750
+     }
+    },
+    "districts": [
+     {
+      "name": "Mokotów",
+      "n": 14,
+      "price": 4550,
+      "ppm": 85
+     },
+     {
+      "name": "Śródmieście",
+      "n": 14,
+      "price": 5650,
+      "ppm": 90
+     },
+     {
+      "name": "Bielany",
+      "n": 9,
+      "price": 3000,
+      "ppm": 76
+     },
+     {
+      "name": "Wola",
+      "n": 8,
+      "price": 3375,
+      "ppm": 94
+     }
+    ]
+   },
+   "room": {
+    "n": 87,
+    "price": 1400,
+    "districts": [
+     {
+      "name": "Praga-Południe",
+      "n": 16,
+      "price": 1400
+     },
+     {
+      "name": "Wola",
+      "n": 16,
+      "price": 1430
+     },
+     {
+      "name": "Mokotów",
+      "n": 11,
+      "price": 1300
+     },
+     {
+      "name": "Bemowo",
+      "n": 6,
+      "price": 1065
+     },
+     {
+      "name": "Ursynów",
+      "n": 6,
+      "price": 1425
+     }
+    ]
+   }
+  },
+  "wroclaw": {
+   "long": {
+    "n": 82,
+    "price": 3000,
+    "ppm": 67,
+    "by_rooms": {
+     "1": {
+      "n": 13,
+      "price": 2200
+     },
+     "2": {
+      "n": 45,
+      "price": 3000
+     },
+     "3+": {
+      "n": 24,
+      "price": 3825
+     }
+    },
+    "districts": [
+     {
+      "name": "Stare Miasto",
+      "n": 20,
+      "price": 3050,
+      "ppm": 75
+     },
+     {
+      "name": "Krzyki",
+      "n": 15,
+      "price": 3200,
+      "ppm": 63
+     },
+     {
+      "name": "Śródmieście",
+      "n": 12,
+      "price": 2800,
+      "ppm": 63
+     },
+     {
+      "name": "Nadodrze",
+      "n": 10,
+      "price": 6950,
+      "ppm": 118
+     },
+     {
+      "name": "Fabryczna",
+      "n": 9,
+      "price": 3100,
+      "ppm": 62
+     }
+    ]
+   },
+   "room": {
+    "n": 82,
+    "price": 1125,
+    "districts": [
+     {
+      "name": "Krzyki",
+      "n": 24,
+      "price": 1200
+     },
+     {
+      "name": "Stare Miasto",
+      "n": 14,
+      "price": 1125
+     },
+     {
+      "name": "Fabryczna",
+      "n": 12,
+      "price": 1200
+     },
+     {
+      "name": "Śródmieście",
+      "n": 11,
+      "price": 1300
+     },
+     {
+      "name": "Psie Pole",
+      "n": 7,
+      "price": 900
+     }
+    ]
+   }
+  },
+  "poznan": {
+   "long": {
+    "n": 91,
+    "price": 2400,
+    "ppm": 60,
+    "by_rooms": {
+     "1": {
+      "n": 24,
+      "price": 1900
+     },
+     "2": {
+      "n": 48,
+      "price": 2500
+     },
+     "3+": {
+      "n": 19,
+      "price": 3000
+     }
+    },
+    "districts": [
+     {
+      "name": "Grunwald",
+      "n": 13,
+      "price": 2100,
+      "ppm": 60
+     },
+     {
+      "name": "Stare Miasto",
+      "n": 13,
+      "price": 2750,
+      "ppm": 67
+     },
+     {
+      "name": "Jeżyce",
+      "n": 10,
+      "price": 2145,
+      "ppm": 63
+     },
+     {
+      "name": "Nowe Miasto",
+      "n": 10,
+      "price": 2600,
+      "ppm": 60
+     },
+     {
+      "name": "Wilda",
+      "n": 8,
+      "price": 2400,
+      "ppm": 69
+     }
+    ]
+   },
+   "room": {
+    "n": 82,
+    "price": 900,
+    "districts": [
+     {
+      "name": "Stare Miasto",
+      "n": 21,
+      "price": 850
+     },
+     {
+      "name": "Grunwald",
+      "n": 14,
+      "price": 900
+     },
+     {
+      "name": "Jeżyce",
+      "n": 8,
+      "price": 1050
+     },
+     {
+      "name": "Nowe Miasto",
+      "n": 6,
+      "price": 1125
+     }
+    ]
+   }
+  },
+  "bialystok": {
+   "long": {
+    "n": 81,
+    "price": 2000,
+    "ppm": 46,
+    "by_rooms": {
+     "1": {
+      "n": 10,
+      "price": 1700
+     },
+     "2": {
+      "n": 46,
+      "price": 2000
+     },
+     "3+": {
+      "n": 25,
+      "price": 2500
+     }
+    },
+    "districts": [
+     {
+      "name": "Centrum",
+      "n": 15,
+      "price": 2000,
+      "ppm": 51
+     },
+     {
+      "name": "Piaski",
+      "n": 9,
+      "price": 1800,
+      "ppm": 44
+     },
+     {
+      "name": "Sienkiewicza",
+      "n": 7,
+      "price": 2300,
+      "ppm": 51
+     },
+     {
+      "name": "Przydworcowe",
+      "n": 6,
+      "price": 2200,
+      "ppm": 57
+     }
+    ]
+   },
+   "room": {
+    "n": 48,
+    "price": 800,
+    "districts": [
+     {
+      "name": "Piaski",
+      "n": 9,
+      "price": 700
+     },
+     {
+      "name": "Przydworcowe",
+      "n": 6,
+      "price": 940
+     }
+    ]
+   }
+  },
+  "krakow": {
+   "long": {
+    "n": 80,
+    "price": 2965,
+    "ppm": 65,
+    "by_rooms": {
+     "1": {
+      "n": 12,
+      "price": 2075
+     },
+     "2": {
+      "n": 39,
+      "price": 2850
+     },
+     "3+": {
+      "n": 29,
+      "price": 3800
+     }
+    },
+    "districts": [
+     {
+      "name": "Podgórze",
+      "n": 9,
+      "price": 2900,
+      "ppm": 69
+     },
+     {
+      "name": "Prądnik Biały",
+      "n": 8,
+      "price": 3000,
+      "ppm": 64
+     },
+     {
+      "name": "Grzegórzki",
+      "n": 7,
+      "price": 3200,
+      "ppm": 80
+     },
+     {
+      "name": "Bronowice",
+      "n": 6,
+      "price": 3400,
+      "ppm": 56
+     },
+     {
+      "name": "Krowodrza",
+      "n": 6,
+      "price": 4425,
+      "ppm": 64
+     },
+     {
+      "name": "Prądnik Czerwony",
+      "n": 6,
+      "price": 3150,
+      "ppm": 77
+     }
+    ]
+   },
+   "room": {
+    "n": 84,
+    "price": 1115,
+    "districts": [
+     {
+      "name": "Podgórze Duchackie",
+      "n": 12,
+      "price": 875
+     },
+     {
+      "name": "Prądnik Biały",
+      "n": 9,
+      "price": 1200
+     },
+     {
+      "name": "Prądnik Czerwony",
+      "n": 9,
+      "price": 1050
+     },
+     {
+      "name": "Bronowice",
+      "n": 6,
+      "price": 1330
+     },
+     {
+      "name": "Kraków",
+      "n": 6,
+      "price": 850
+     },
+     {
+      "name": "Krowodrza",
+      "n": 6,
+      "price": 1080
+     }
+    ]
+   }
+  },
+  "gdansk": {
+   "long": {
+    "n": 78,
+    "price": 2800,
+    "ppm": 64,
+    "by_rooms": {
+     "1": {
+      "n": 17,
+      "price": 2300
+     },
+     "2": {
+      "n": 44,
+      "price": 2800
+     },
+     "3+": {
+      "n": 17,
+      "price": 3900
+     }
+    },
+    "districts": [
+     {
+      "name": "Śródmieście",
+      "n": 11,
+      "price": 2800,
+      "ppm": 71
+     },
+     {
+      "name": "Jasień",
+      "n": 7,
+      "price": 2700,
+      "ppm": 68
+     }
+    ]
+   },
+   "room": {
+    "n": 68,
+    "price": 1200,
+    "districts": [
+     {
+      "name": "Piecki-Migowo",
+      "n": 10,
+      "price": 1375
+     },
+     {
+      "name": "Śródmieście",
+      "n": 9,
+      "price": 1250
+     },
+     {
+      "name": "Wrzeszcz Górny",
+      "n": 7,
+      "price": 1200
+     }
+    ]
+   }
+  },
+  "lodz": {
+   "long": {
+    "n": 78,
+    "price": 2050,
+    "ppm": 53,
+    "by_rooms": {
+     "1": {
+      "n": 20,
+      "price": 1725
+     },
+     "2": {
+      "n": 37,
+      "price": 2100
+     },
+     "3+": {
+      "n": 21,
+      "price": 2800
+     }
+    },
+    "districts": [
+     {
+      "name": "Śródmieście",
+      "n": 24,
+      "price": 2075,
+      "ppm": 62
+     },
+     {
+      "name": "Bałuty",
+      "n": 14,
+      "price": 1750,
+      "ppm": 49
+     },
+     {
+      "name": "Polesie",
+      "n": 13,
+      "price": 2500,
+      "ppm": 51
+     },
+     {
+      "name": "Górna",
+      "n": 9,
+      "price": 1700,
+      "ppm": 50
+     },
+     {
+      "name": "Widzew",
+      "n": 8,
+      "price": 2550,
+      "ppm": 58
+     }
+    ]
+   },
+   "room": {
+    "n": 62,
+    "price": 840,
+    "districts": [
+     {
+      "name": "Śródmieście",
+      "n": 26,
+      "price": 815
+     },
+     {
+      "name": "Polesie",
+      "n": 12,
+      "price": 912
+     },
+     {
+      "name": "Widzew",
+      "n": 8,
+      "price": 800
+     },
+     {
+      "name": "Górna",
+      "n": 6,
+      "price": 800
+     }
+    ]
+   }
+  },
+  "zakopane": {
+   "room": {
+    "n": 6,
+    "price": 1250,
+    "districts": []
+   },
+   "long": {
+    "n": 24,
+    "price": 3000,
+    "ppm": 72,
+    "by_rooms": {
+     "1": {
+      "n": 8,
+      "price": 2750
+     },
+     "2": {
+      "n": 10,
+      "price": 3000
+     },
+     "3+": {
+      "n": 6,
+      "price": 3625
+     }
+    },
+    "districts": []
+   }
+  }
+ }
+}
