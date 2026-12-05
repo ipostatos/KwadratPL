@@ -200,6 +200,25 @@ const LANGS = [
   { code: "en", path: "en/", hreflang: "en", locale: "en_US", htmlLang: "en" },
 ];
 
+// узлы разметки, которые повторяем на каждой внутренней странице, чтобы ссылки
+// author/publisher/isPartOf разрешались внутри самой страницы
+const ORG_NODE = {
+  "@type": "Organization",
+  "@id": SITE.domain + "/#org",
+  name: SITE.name,
+  alternateName: "KwadratPL",
+  url: SITE.domain + "/",
+  logo: { "@type": "ImageObject", url: SITE.domain + "/icon-512.png", width: 512, height: 512 },
+  sameAs: [SITE.bot],
+};
+const WEBSITE_NODE = {
+  "@type": "WebSite",
+  "@id": SITE.domain + "/#website",
+  url: SITE.domain + "/",
+  name: SITE.name,
+  publisher: { "@id": SITE.domain + "/#org" },
+};
+
 const FEATURE_ICONS = ["search", "bell", "shield-check", "zap", "calculator", "book-open"];
 
 // ── факты о данных: ЕДИНЫЙ источник для всех текстов сайта ─────────────────
@@ -224,7 +243,7 @@ const CLAIMS = {
 // ── контент по языкам ───────────────────────────────────────────────────────
 const C = {
   ru: {
-    title: `Аренда жилья в Польше: ${CLAIMS.ru.nom} в одном боте — Kwadrat PL`,
+    title: "Аренда квартир и комнат в Польше в Telegram — Kwadrat PL",
     desc: `Аренда квартир и комнат в Польше: ${CLAIMS.ru.nom} в одном боте. Карта объявлений и оценка локации Варшавы, уведомления, AI-разбор. Бесплатно.`,
     eyebrow: "Telegram-бот для аренды в Польше",
     h1: "Аренда жилья в Польше: пусть дом найдётся сам",
@@ -285,7 +304,7 @@ const C = {
       { q: "На каких языках работает?", a: "Русский, украинский, белорусский, польский и английский. Язык переключается прямо в приложении." },
       { q: "Как понять, что цена справедливая?", a: "Бот считает медианную цену за м² по району и типу жилья из своих данных и показывает, насколько объявление дешевле или дороже рынка. Медиана берётся по выборке минимум из 6 объявлений; если по району данных мало, используется медиана по городу. Данные обновляются с каждым обновлением базы." },
       { q: "Нужно ли устанавливать приложение?", a: "Нет. Kwadrat PL работает внутри Telegram как Mini App — ничего ставить не нужно." },
-      { q: "Есть ли виджет для iPhone?", a: "Да. Через бесплатное приложение Scriptable можно поставить на домашний экран виджет с числом подходящих квартир и свежими ценами — без App Store-платежей. Пошаговая инструкция выше." },
+      { q: "Есть ли виджет для iPhone?", a: "Да. Через бесплатное приложение Scriptable можно поставить на домашний экран виджет с числом подходящих квартир и свежими ценами — без App Store-платежей. Пошаговая инструкция — в разделе о виджете на этой странице." },
     ],
     finalTitle: "Пусть дом найдётся!",
     finalLead: "Откройте Kwadrat PL и подпишитесь на свой поиск — новое жильё придёт само.",
@@ -301,7 +320,7 @@ const C = {
     footRights: "Не является агентством недвижимости. Все объявления принадлежат их источникам.",
   },
   ua: {
-    title: `Оренда житла в Польщі: ${CLAIMS.ua.nom} в одному боті — Kwadrat PL`,
+    title: "Оренда квартир і кімнат у Польщі в Telegram — Kwadrat PL",
     desc: `Оренда квартир і кімнат у Польщі: ${CLAIMS.ua.nom} в одному боті. Мапа оголошень і оцінка локації Варшави, сповіщення, AI-розбір. Безкоштовно.`,
     eyebrow: "Telegram-бот для оренди в Польщі",
     h1: "Оренда житла в Польщі: хай дім знайдеться сам",
@@ -378,11 +397,11 @@ const C = {
     footRights: "Не є агентством нерухомості. Усі оголошення належать їхнім джерелам.",
   },
   pl: {
-    title: `Wynajem mieszkań w Polsce: ${CLAIMS.pl.nom} w jednym bocie — Kwadrat PL`,
+    title: "Wynajem mieszkań i pokoi w Polsce w Telegramie — Kwadrat PL",
     desc: `Mieszkania i pokoje na wynajem: ${CLAIMS.pl.nom} w jednym bocie. Mapa ogłoszeń i ocena lokalizacji w Warszawie, powiadomienia, analiza AI. Za darmo.`,
     eyebrow: "Bot Telegram do wynajmu w Polsce",
     h1: "Wynajem mieszkania w Polsce — niech dom znajdzie się sam",
-    lead: `Kwadrat PL zbiera świeże ogłoszenia z ${CLAIMS.pl.nom} w jednym bocie Telegram. Zasubskrybuj wyszukiwanie — nowe mieszkania i pokoje trafią prosto na czat.`,
+    lead: `Kwadrat PL zbiera świeże ogłoszenia z ${CLAIMS.pl.src} w jednym bocie Telegram. Zasubskrybuj wyszukiwanie — nowe mieszkania i pokoje trafią prosto na czat.`,
     ctaPrimary: "Otwórz bota w Telegramie",
     ctaNote: "Bez rejestracji · 5 języków · w Telegramie",
     donateText: "Kwadrat PL jest darmowy i bez reklam. Wpłaty pokrywają koszty domeny, serwera, analizy AI i Google API.",
@@ -455,7 +474,7 @@ const C = {
     footRights: "To nie jest agencja nieruchomości. Wszystkie ogłoszenia należą do ich źródeł.",
   },
   en: {
-    title: `Rent a home in Poland: ${CLAIMS.en.nom} in one bot — Kwadrat PL`,
+    title: "Flats and rooms for rent in Poland on Telegram — Kwadrat PL",
     desc: `Flats and rooms for rent in Poland: ${CLAIMS.en.nom} in one bot. Warsaw listings map and location score, alerts, AI breakdown. Free.`,
     eyebrow: "Telegram bot for renting in Poland",
     h1: "Rent an apartment in Poland — let your home find you",
@@ -516,7 +535,7 @@ const C = {
       { q: "Which languages are supported?", a: "English, Polish, Ukrainian, Belarusian and Russian. You switch the language right inside the app." },
       { q: "How do I know the price is fair?", a: "The bot computes the median price per m² by district and home type from its own data and shows how far a listing sits below or above the market. The median needs a sample of at least 6 listings; when a district has too little data, the city-wide median is used. Figures refresh with every database update." },
       { q: "Do I need to install an app?", a: "No. Kwadrat PL runs inside Telegram as a Mini App — nothing to install." },
-      { q: "Is there an iPhone widget?", a: "Yes. Via the free Scriptable app you can add a home-screen widget showing the number of matching flats and the latest prices — no App Store payments. Step-by-step guide above." },
+      { q: "Is there an iPhone widget?", a: "Yes. Via the free Scriptable app you can add a home-screen widget showing the number of matching flats and the latest prices — no App Store payments. Step-by-step setup is in the widget section of this page." },
     ],
     finalTitle: "May your home find you!",
     finalLead: "Open Kwadrat PL and subscribe to your search — the right place will come to you.",
@@ -532,7 +551,7 @@ const C = {
     footRights: "Not a real-estate agency. All listings belong to their sources.",
   },
   by: {
-    title: `Арэнда жылля ў Польшчы: ${CLAIMS.by.nom} у адным боце — Kwadrat PL`,
+    title: "Арэнда кватэр і пакояў у Польшчы ў Telegram — Kwadrat PL",
     desc: `Арэнда кватэр і пакояў у Польшчы: ${CLAIMS.by.nom} у адным боце. Мапа аб'яў і ацэнка лакацыі Варшавы, апавяшчэнні, AI-разбор. Бясплатна.`,
     eyebrow: "Telegram-бот для арэнды ў Польшчы",
     h1: "Арэнда жылля ў Польшчы: хай дом знойдзецца сам",
@@ -626,22 +645,9 @@ function jsonLd(lang, meta) {
   const c = C[lang];
   const pageUrl = url(meta.path);
   const graph = [
-    {
-      // общий @id на 4 языках — без per-page свойств (язык живёт в WebPage)
-      "@type": "WebSite",
-      "@id": SITE.domain + "/#website",
-      url: SITE.domain + "/",
-      name: SITE.name,
-      publisher: { "@id": SITE.domain + "/#org" },
-    },
-    {
-      "@type": "Organization",
-      "@id": SITE.domain + "/#org",
-      name: SITE.name,
-      url: SITE.domain + "/",
-      logo: { "@type": "ImageObject", url: url("icon-512.png"), width: 512, height: 512 },
-      sameAs: [SITE.bot],
-    },
+    // общий @id на всех языках — без per-page свойств (язык живёт в WebPage)
+    WEBSITE_NODE,
+    ORG_NODE,
     {
       "@type": "WebPage",
       "@id": pageUrl + "#webpage",
@@ -1062,13 +1068,23 @@ footer{ border-top:.5px solid var(--border); padding:40px 0; margin-top:20px }
       <div class="widget-guide">
         <h3 class="wg-h">${esc(c.widgetStepsTitle)}</h3>
         <ol class="wsteps">${c.widgetSteps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
-        <details class="wcode">
+        <details class="wcode" data-src="/widget-code/kwadrat-widget-${lang}.js">
           <summary>${esc(c.widgetCodeShow)}</summary>
           <div class="wcode-inner">
             <button type="button" class="wcopy" onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText); this.textContent='✓'">${esc(c.widgetCopy)}</button>
-            <pre><code>${esc(widgetCodeFor(lang))}</code></pre>
+            <pre><code><a href="/widget-code/kwadrat-widget-${lang}.js">kwadrat-widget-${lang}.js</a></code></pre>
           </div>
         </details>
+        <script>
+        document.querySelectorAll("details.wcode[data-src]").forEach(function (d) {
+          d.addEventListener("toggle", function () {
+            if (!d.open || d.dataset.loaded) return;
+            fetch(d.dataset.src).then(function (r) { return r.text(); }).then(function (t) {
+              d.querySelector("code").textContent = t; d.dataset.loaded = "1";
+            });
+          });
+        });
+        </script>
         <h3 class="wg-h">${esc(c.widgetUseTitle)}</h3>
         <ul class="wuse">${c.widgetUse.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>
       </div>
@@ -1080,6 +1096,7 @@ footer{ border-top:.5px solid var(--border); padding:40px 0; margin-top:20px }
       <h2 class="sec-h">${esc(c.citiesTitle)}</h2>
       <p class="sec-lead">${esc(c.citiesLead)}</p>
       <div class="chips">${cityChips}</div>
+      <p><a href="${url(meta.path + "cities/")}" style="color:var(--link);font-weight:590">${esc(SEE_ALSO[lang].allCities)} →</a></p>
     </div>
   </section>
 
@@ -1156,6 +1173,7 @@ function sitemap() {
     { suffix: "", priority: (m) => (m.code === "ru" ? "1.0" : "0.9"), changefreq: "daily" },
     { suffix: "privacy/", priority: () => "0.3", changefreq: "monthly" },
     { suffix: "guides/", priority: () => "0.6", changefreq: "monthly" },
+    { suffix: "cities/", priority: () => "0.7", changefreq: "weekly" },
     { suffix: TOOL_SLUG, priority: () => "0.8", changefreq: "weekly" },
     { suffix: TOOL_KRK_SLUG, priority: () => "0.8", changefreq: "weekly" },
     ...GUIDES.map((g) => ({ suffix: `guides/${g.slug}/`, priority: () => "0.7", changefreq: "monthly" })),
@@ -1207,13 +1225,16 @@ function privacyPage(meta) {
     ${s.list ? `<ul>${s.list.map((t) => `<li>${t}</li>`).join("")}</ul>` : ""}`).join("\n");
   const ld = JSON.stringify({
     "@context": "https://schema.org",
-    "@type": "WebPage",
-    "@id": canonical + "#webpage",
-    url: canonical,
-    name: title,
-    inLanguage: meta.hreflang,
-    dateModified: BUILD_DATE,
-    isPartOf: { "@id": SITE.domain + "/#website" },
+    "@graph": [ORG_NODE, WEBSITE_NODE, {
+      "@type": "WebPage",
+      "@id": canonical + "#webpage",
+      url: canonical,
+      name: title,
+      description: p.sub,
+      inLanguage: meta.hreflang,
+      dateModified: BUILD_DATE,
+      isPartOf: { "@id": SITE.domain + "/#website" },
+    }],
   });
   return `<!DOCTYPE html>
 <html lang="${meta.htmlLang}">
@@ -1226,6 +1247,13 @@ function privacyPage(meta) {
 ${alts}
 <meta name="robots" content="index, follow">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(SITE.name)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(p.sub)}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:image" content="${url("og.png")}">
+<meta property="og:locale" content="${meta.locale}">
 <script type="application/ld+json">${ld}</script>
 <style>
 :root{ color-scheme:light dark; --bg:#F2F2F7; --card:#ffffff; --text:#000000; --muted:#6c6c70; --accent:#229ED9; --link:#166a94; --border:rgba(60,60,67,.29) }
@@ -1305,28 +1333,28 @@ function pickLang(data, lang) { return (data && (data[lang] || data.ru)) || {}; 
 const GUIDES = [
   { slug: "scam", icon: "shield-check", type: "article", dictKey: "cellScamT",
     seo: {
-      ru: { title: "Как проверить, не мошенник ли сдаёт квартиру — поиск по фото и красные флаги",
+      ru: { title: "Мошенники при аренде квартиры: как проверить объявление",
         desc: "Поиск по фотографиям через Google Lens, Яндекс и TinEye, красные флаги в объявлении и переписке, безопасная оплата и что делать, если деньги уже переведены." },
-      pl: { title: "Jak sprawdzić, czy ogłoszenie najmu to oszustwo — wyszukiwanie po zdjęciach i czerwone flagi",
+      pl: { title: "Oszustwo przy wynajmie mieszkania: jak sprawdzić ogłoszenie",
         desc: "Wyszukiwanie po zdjęciach przez Google Lens, Yandex i TinEye, czerwone flagi w ogłoszeniu i rozmowie, bezpieczna płatność i co robić, gdy pieniądze już przelane." },
-      ua: { title: "Як перевірити, чи не шахрай здає квартиру — пошук за фото та червоні прапорці",
+      ua: { title: "Шахраї при оренді квартири: як перевірити оголошення",
         desc: "Пошук за фотографіями через Google Lens, Яндекс і TinEye, червоні прапорці в оголошенні й листуванні, безпечна оплата і що робити, якщо гроші вже переказані." },
-      en: { title: "How to spot a rental scam in Poland — reverse image search and red flags",
+      en: { title: "How to spot a rental scam in Poland: red flags and checks",
         desc: "Reverse image search with Google Lens, Yandex and TinEye, red flags in the listing and the chat, safe payment rules and what to do if you already sent money." },
-      by: { title: "Як праверыць, ці не шахрай здае кватэру — пошук па фота і чырвоныя сцягі",
+      by: { title: "Ашуканцы пры арэндзе кватэры: як праверыць аб'яву",
         desc: "Пошук па фатаграфіях праз Google Lens, Яндэкс і TinEye, чырвоныя сцягі ў аб'яве і перапісцы, бяспечная аплата і што рабіць, калі грошы ўжо пераведзены." },
     } },
   { slug: "kaucja", icon: "wallet", type: "article", dictKey: "cellKaucjaT",
     seo: {
-      ru: { title: "Как вернуть кауцию за квартиру в Польше — гайд и шаблон претензии",
+      ru: { title: "Как вернуть кауцию за квартиру в Польше + шаблон претензии",
         desc: "Что говорит закон о kaucja, как задокументировать состояние квартиры, что считается нормальным износом и как составить wezwanie do zapłaty, если депозит не возвращают." },
       pl: { title: "Jak odzyskać kaucję za mieszkanie — poradnik i wzór wezwania",
         desc: "Co mówi ustawa o kaucji, jak udokumentować stan mieszkania, co to normalne zużycie i jak napisać wezwanie do zapłaty, gdy właściciel nie oddaje kaucji." },
-      ua: { title: "Як повернути кауцію за квартиру в Польщі — гайд і шаблон претензії",
+      ua: { title: "Як повернути кауцію за квартиру в Польщі + шаблон претензії",
         desc: "Що каже закон про kaucja, як задокументувати стан квартири, що вважається нормальним зносом і як скласти wezwanie do zapłaty, якщо депозит не повертають." },
-      en: { title: "How to get your deposit back in Poland — guide + demand letter template",
+      en: { title: "Get your rental deposit back in Poland + letter template",
         desc: "Poland's kaucja law: documenting the flat's condition, what counts as normal wear, and how to write a wezwanie do zapłaty if the deposit isn't returned." },
-      by: { title: "Як вярнуць кауцыю за кватэру ў Польшчы — гайд і шаблон прэтэнзіі",
+      by: { title: "Як вярнуць кауцыю за кватэру ў Польшчы + шаблон прэтэнзіі",
         desc: "Што кажа закон пра kaucja, як задакументаваць стан кватэры, што лічыцца нармальным зносам і як скласці wezwanie do zapłaty, калі дэпазіт не вяртаюць." },
     } },
   { slug: "umowa", icon: "file-text", type: "article", dictKey: "cellUmowaT",
@@ -1344,28 +1372,28 @@ const GUIDES = [
     } },
   { slug: "najem", icon: "shield-check", type: "article", dictKey: "cellNajemT",
     seo: {
-      ru: { title: "Najem okazjonalny и meldunek: что нужно знать арендатору в Польше",
+      ru: { title: "Najem okazjonalny и meldunek: что знать арендатору", h1: "Najem okazjonalny и meldunek: что знать арендатору",
         desc: "Чем najem okazjonalny отличается от обычного договора, зачем нужен meldunek и karta pobytu, какие вопросы задать владельцу перед арендой." },
-      pl: { title: "Najem okazjonalny i meldunek — co musi wiedzieć najemca",
+      pl: { title: "Najem okazjonalny i meldunek — co musi wiedzieć najemca", h1: "Najem okazjonalny i meldunek — co musi wiedzieć najemca",
         desc: "Czym różni się najem okazjonalny od zwykłego, po co jest zameldowanie i karta pobytu, jakie pytania zadać wynajmującemu przed najmem." },
-      ua: { title: "Najem okazjonalny і meldunek: що треба знати орендарю в Польщі",
+      ua: { title: "Najem okazjonalny і meldunek: що знати орендарю", h1: "Najem okazjonalny і meldunek: що знати орендарю",
         desc: "Чим najem okazjonalny відрізняється від звичайного договору, навіщо потрібен meldunek і karta pobytu, які питання поставити власнику." },
-      en: { title: "Najem okazjonalny & meldunek in Poland: a tenant's guide",
+      en: { title: "Najem okazjonalny & meldunek in Poland: a tenant's guide", h1: "Najem okazjonalny & meldunek: a tenant's guide",
         desc: "How najem okazjonalny differs from a standard lease, why meldunek and karta pobytu matter, and what to ask the landlord before renting." },
-      by: { title: "Najem okazjonalny і meldunek: што трэба ведаць арандатару ў Польшчы",
+      by: { title: "Najem okazjonalny і meldunek: што ведаць арандатару", h1: "Najem okazjonalny і meldunek: што ведаць арандатару",
         desc: "Чым najem okazjonalny адрозніваецца ад звычайнай дамовы, навошта патрэбны meldunek і karta pobytu, якія пытанні задаць гаспадару перад арэндай." },
     } },
   { slug: "checklist", icon: "check-square", type: "checklist", dictKey: "cellCheckT",
     seo: {
-      ru: { title: "Чек-лист осмотра квартиры перед арендой в Польше (29 пунктов)",
+      ru: { title: "Чек-лист осмотра квартиры перед арендой: 29 пунктов",
         desc: "Интерактивный чек-лист: что проверить на просмотре — документы, стены и сантехника, электрика, отопление, район. Прогресс сохраняется в браузере." },
       pl: { title: "Checklista oględzin mieszkania przed najmem (29 punktów)",
         desc: "Interaktywna checklista: co sprawdzić podczas oglądania — dokumenty, ściany i hydraulika, elektryka, ogrzewanie, okolica. Postęp zapisuje się w przeglądarce." },
-      ua: { title: "Чек-лист огляду квартири перед орендою в Польщі (29 пунктів)",
+      ua: { title: "Чек-лист огляду квартири перед орендою: 29 пунктів",
         desc: "Інтерактивний чек-лист: що перевірити на огляді — документи, стіни й сантехніка, електрика, опалення, район. Прогрес зберігається в браузері." },
       en: { title: "Poland flat-viewing checklist (29 points)",
         desc: "An interactive checklist for viewings: documents, walls and plumbing, electrics, heating, the neighbourhood. Progress is saved in your browser." },
-      by: { title: "Чэк-ліст агляду кватэры перад арэндай у Польшчы (29 пунктаў)",
+      by: { title: "Чэк-ліст агляду кватэры перад арэндай: 29 пунктаў",
         desc: "Інтэрактыўны чэк-ліст: што праверыць на аглядзе — дакументы, сцены і сантэхніка, электрыка, ацяпленне, раён. Прагрэс захоўваецца ў браўзеры." },
     } },
   { slug: "phrases", icon: "message-circle", type: "phrases", dictKey: "cellPhrasesT",
@@ -1399,19 +1427,19 @@ const GUIDES = [
 const GUIDES_HUB = {
   ru: { title: "Гайды для арендатора жилья в Польше — Kwadrat PL",
     desc: "Бесплатные гайды: кауция, договор аренды, najem okazjonalny, чек-лист осмотра, фразы для владельца, калькулятор заезда.",
-    h1: "Гайды для арендатора", lead: "6 бесплатных гайдов от Kwadrat PL — то, что реально пригождается при съёме жилья в Польше." },
+    h1: "Гайды для арендатора", lead: "7 бесплатных гайдов от Kwadrat PL — то, что реально пригождается при съёме жилья в Польше." },
   pl: { title: "Poradniki dla najemcy w Polsce — Kwadrat PL",
     desc: "Darmowe poradniki: kaucja, umowa najmu, najem okazjonalny, checklista oględzin, gotowe wiadomości, kalkulator wprowadzki.",
-    h1: "Poradniki dla najemcy", lead: "6 darmowych poradników od Kwadrat PL — to, co naprawdę przydaje się przy wynajmie mieszkania w Polsce." },
+    h1: "Poradniki dla najemcy", lead: "7 darmowych poradników od Kwadrat PL — to, co naprawdę przydaje się przy wynajmie mieszkania w Polsce." },
   ua: { title: "Гайди для орендаря житла в Польщі — Kwadrat PL",
     desc: "Безкоштовні гайди: кауція, договір оренди, najem okazjonalny, чек-лист огляду, фрази для власника, калькулятор заїзду.",
-    h1: "Гайди для орендаря", lead: "6 безкоштовних гайдів від Kwadrat PL — те, що реально стає в пригоді при оренді житла в Польщі." },
+    h1: "Гайди для орендаря", lead: "7 безкоштовних гайдів від Kwadrat PL — те, що реально стає в пригоді при оренді житла в Польщі." },
   en: { title: "Renter's guides for Poland — Kwadrat PL",
     desc: "Free guides: deposit, rental contract, najem okazjonalny, viewing checklist, landlord messages, move-in calculator.",
-    h1: "Renter's guides", lead: "6 free guides from Kwadrat PL — the stuff that actually helps when renting a flat in Poland." },
+    h1: "Renter's guides", lead: "7 free guides from Kwadrat PL — the stuff that actually helps when renting a flat in Poland." },
   by: { title: "Гайды для арандатара жылля ў Польшчы — Kwadrat PL",
     desc: "Бясплатныя гайды: кауцыя, дамова арэнды, najem okazjonalny, чэк-ліст агляду, фразы для гаспадара, калькулятар пераезду.",
-    h1: "Гайды для арандатара", lead: "6 бясплатных гайдаў ад Kwadrat PL — тое, што рэальна спатрэбіцца пры арэндзе жылля ў Польшчы." },
+    h1: "Гайды для арандатара", lead: "7 бясплатных гайдаў ад Kwadrat PL — тое, што рэальна спатрэбіцца пры арэндзе жылля ў Польшчы." },
 };
 
 // ── города: локатив ("в Варшаве"/"w Warszawie") + маркетинговый лид + FAQ ────
@@ -1479,20 +1507,20 @@ const CITY_LEAD = {
 
 const CITY_SEO = {
   ru: { title: (inCity) => `Аренда квартир и комнат ${inCity} — Kwadrat PL`,
-    desc: (inCity) => `Ищите квартиру или комнату ${inCity}: ${CLAIMS.ru.nom} в одном Telegram-боте. Уведомления о новых объявлениях, справедливая цена, бесплатно.`,
+    desc: (inCity) => `Квартиры и комнаты в аренду ${inCity}: свежие объявления с ${CLAIMS.ru.src} в одном Telegram-боте, без дублей. Новые приходят в чат, у каждого — оценка цены. Бесплатно.`,
     h1: (inCity) => `Аренда жилья ${inCity}`, districts: "Районы", faqTitle: "Частые вопросы" },
   pl: { title: (inCity) => `Wynajem mieszkań i pokoi ${inCity} — Kwadrat PL`,
-    desc: (inCity) => `Szukaj mieszkania lub pokoju ${inCity}: ${CLAIMS.pl.nom} w jednym bocie Telegram. Powiadomienia o nowych ogłoszeniach, uczciwa cena, za darmo.`,
+    desc: (inCity) => `Mieszkania i pokoje na wynajem ${inCity}: świeże ogłoszenia z ${CLAIMS.pl.src} w jednym bocie Telegram, bez duplikatów. Nowe trafiają na czat, każde z oceną ceny. Za darmo.`,
     h1: (inCity) => `Wynajem mieszkań ${inCity}`, districts: "Dzielnice", faqTitle: "Najczęstsze pytania" },
   ua: { title: (inCity) => `Оренда квартир і кімнат ${inCity} — Kwadrat PL`,
-    desc: (inCity) => `Шукайте квартиру чи кімнату ${inCity}: ${CLAIMS.ua.nom} в одному Telegram-боті. Сповіщення про нові оголошення, справедлива ціна, безкоштовно.`,
+    desc: (inCity) => `Квартири й кімнати в оренду ${inCity}: свіжі оголошення з ${CLAIMS.ua.src} в одному Telegram-боті, без дублів. Нові приходять у чат, у кожного — оцінка ціни. Безкоштовно.`,
     h1: (inCity) => `Оренда житла ${inCity}`, districts: "Райони", faqTitle: "Часті запитання" },
   en: { title: (inCity) => `Flats and rooms for rent ${inCity} — Kwadrat PL`,
-    desc: (inCity) => `Find a flat or room ${inCity}: ${CLAIMS.en.nom} in one Telegram bot. Alerts on new listings, fair-price check, free to use.`,
+    desc: (inCity) => `Flats and rooms for rent ${inCity}: fresh listings from ${CLAIMS.en.src} in one Telegram bot, no duplicates. New ones land in your chat, each with a fair-price check. Free.`,
     h1: (inCity) => `Renting a home ${inCity}`, districts: "Districts", faqTitle: "FAQ" },
   by: { title: (inCity) => `Арэнда кватэр і пакояў ${inCity} — Kwadrat PL`,
-    desc: (inCity) => `Шукайце кватэру ці пакой ${inCity}: ${CLAIMS.by.nom} у адным Telegram-боце. Апавяшчэнні пра новыя аб'явы, справядлівая цана, бясплатна.`,
-    h1: (inCity) => `Арэнда жылля ${inCity}`, districts: "Раёны", faqTitle: "Частыя пытанні" },
+    desc: (inCity) => `Кватэры і пакоі ў арэнду ${inCity}: свежыя аб'явы з ${CLAIMS.by.src} у адным Telegram-боце, без дублікатаў. Новыя прыходзяць у чат, у кожнай — ацэнка цаны. Бясплатна.`,
+    h1: (inCity) => `Арэнда жылля ${inCity.replace(/^у /, "ў ")}`, districts: "Раёны", faqTitle: "Частыя пытанні" },
 };
 
 function cityFaq(lang, inCity) {
@@ -1500,7 +1528,7 @@ function cityFaq(lang, inCity) {
     ru: [
       ["Сколько стоит аренда квартиры {c}?", "Цены зависят от района, площади и типа жилья — комната стоит меньше квартиры, а центр дороже окраин. Бот показывает у каждого объявления бейдж «ниже/выше рынка района» на основе собранных данных, так что справедливую цену видно сразу, без ручного сравнения."],
       ["Как быстро появляются новые объявления {c}?", `Объявления с ${CLAIMS.ru.src} обновляются ${CLAIMS.ru.fresh}. Подпишитесь на свой поиск в боте — и новые квартиры и комнаты будут приходить в чат сами.`],
-      ["Можно ли снять комнату {c}, а не всю квартиру?", "Да, бот собирает отдельно квартиры на долгий срок и комнаты по всем 8 городам. В настройках поиска можно выбрать нужный тип жилья."],
+      ["Можно ли снять комнату {c}, а не всю квартиру?", "Да. Бот собирает отдельно квартиры на долгий срок и комнаты во всех 8 городах. Выберите в поиске тип «Комната» — и в ленте останутся только комнаты."],
     ],
     pl: [
       ["Ile kosztuje wynajem mieszkania {c}?", "Ceny zależą od dzielnicy, metrażu i typu lokum — pokój kosztuje mniej niż mieszkanie, a centrum drożej niż peryferie. Bot pokazuje przy każdym ogłoszeniu znacznik „poniżej/powyżej rynku dzielnicy” na podstawie zebranych danych, więc uczciwą cenę widać od razu, bez ręcznego porównywania."],
@@ -1765,7 +1793,7 @@ function pick2(obj, lang) { return (obj && (obj[lang] ?? obj.ru)) ?? ""; }
 function renderGuideSections(sections, lang) {
   return (sections || []).map((sec) => {
     let out = '<div class="gsec">';
-    if (sec.h) out += `<div class="h2">${sec.h}</div>`;
+    if (sec.h) out += `<h2 class="h2">${sec.h}</h2>`;
     (sec.p || []).forEach((t) => { out += `<p class="gp">${t}</p>`; });
     if (sec.list) {
       const tag = sec.num ? "ol" : "ul";
@@ -1790,7 +1818,7 @@ function renderChecklist(lang) {
       const id = `${gi}.${ii}`;
       return `<label class="chk" data-id="${id}"><input type="checkbox" data-id="${id}"><span>${esc(pick2(it, lang))}</span></label>`;
     }).join("");
-    return `<div class="gsec"><div class="h2">${esc(pick2(g.h, lang))}</div>${items}</div>`;
+    return `<div class="gsec"><h2 class="h2">${esc(pick2(g.h, lang))}</h2>${items}</div>`;
   }).join("");
   const resetLabel = esc(pick2(KW.DICT.resetBtn, lang));
   const script = `
@@ -1843,7 +1871,7 @@ function renderPhrases(lang) {
     const note = pick2(p.n, lang);
     const tr = lang !== "pl" && p.tr ? pick2(p.tr, lang) : "";
     return `<div class="gsec">
-      <div class="h2">${esc(pick2(p.t, lang))}</div>
+      <h2 class="h2">${esc(pick2(p.t, lang))}</h2>
       ${note ? `<p class="gp" style="color:var(--muted)">${esc(note)}</p>` : ""}
       ${tr ? `<div class="tr-label">${esc(pick2(TR_LABEL, lang))}</div><p class="gp tr-text">${esc(tr)}</p>` : ""}
       <div class="gtpl-box"><pre>${esc(p.pl)}</pre>
@@ -1922,7 +1950,7 @@ function guidePage(meta, guide) {
   const seo = guide.seo[lang] || guide.seo.ru;
   const canonical = url(meta.path + suffix);
   const src = GSRC[guide.slug];
-  const h1 = pick2(KW.DICT[guide.dictKey], lang);
+  const h1 = seo.h1 || pick2(KW.DICT[guide.dictKey], lang);
   let lead = "";
   let bodyInner = "";
   if (guide.type === "article") {
@@ -1939,9 +1967,14 @@ function guidePage(meta, guide) {
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [
+      ORG_NODE, WEBSITE_NODE,
+      { "@type": "WebPage", "@id": canonical + "#webpage", url: canonical, name: seo.title,
+        inLanguage: meta.hreflang, isPartOf: { "@id": SITE.domain + "/#website" },
+        breadcrumb: { "@id": canonical + "#breadcrumb" } },
       { "@type": "Article", "@id": canonical + "#article", headline: h1, description: seo.desc,
         inLanguage: meta.hreflang, datePublished: GUIDE_PUBLISHED, dateModified: BUILD_DATE,
-        url: canonical, mainEntityOfPage: canonical,
+        url: canonical, mainEntityOfPage: { "@id": canonical + "#webpage" },
+        image: { "@type": "ImageObject", url: url("og.png"), width: 1200, height: 630 },
         author: { "@id": SITE.domain + "/#org" }, publisher: { "@id": SITE.domain + "/#org" } },
       { "@type": "BreadcrumbList", "@id": canonical + "#breadcrumb", itemListElement: [
         { "@type": "ListItem", position: 1, name: SITE.name, item: url(meta.path) },
@@ -1957,16 +1990,18 @@ function guidePage(meta, guide) {
     <p class="art-updated">${esc(UPDATED_LABEL[lang])}: <time datetime="${BUILD_DATE}">${BUILD_DATE}</time></p>
     ${lead ? `<p class="art-lead">${esc(lead)}</p>` : ""}
     <div class="art-cta"><a class="btn" href="${SITE.bot}" rel="noopener">${Icons.svg("send")} ${esc(C[lang].ctaPrimary)}</a></div>
-    ${bodyInner}` +
+    ${bodyInner}
+    ${guide.type === "koszty" ? kosztyExplain(lang) : ""}
+    <h2 class="sec-h">${esc(SEE_ALSO[lang].guides)}</h2>
+    ${guideCards(meta, GUIDES.filter((g) => g.slug !== guide.slug))}
+    <p style="margin-top:18px"><a href="${url(meta.path + "cities/")}" style="color:var(--link);font-weight:590">${esc(SEE_ALSO[lang].allCities)} →</a></p>` +
     chromeClose(chromeMeta);
 }
 
-function guidesHubPage(meta) {
+// карточки гайдов (хаб + «читайте также» под каждым гайдом и на городах)
+function guideCards(meta, list) {
   const lang = meta.code;
-  const hub = GUIDES_HUB[lang];
-  const suffix = "guides/";
-  const canonical = url(meta.path + suffix);
-  const cards = GUIDES.map((g) => {
+  return `<div class="grid2">${list.map((g) => {
     const src = GSRC[g.slug];
     let teaser = (g.seo[lang] || g.seo.ru).desc;
     if (g.type === "article") teaser = pickLang(src.GUIDE, lang).sub || teaser;
@@ -1974,13 +2009,80 @@ function guidesHubPage(meta) {
     else if (g.type === "koszty") teaser = pick2(src.L10N.sub, lang) || teaser;
     return `<a class="hcard" href="${url(meta.path + "guides/" + g.slug + "/")}">
       <span class="ico-wrap">${icon(g.icon)}</span>
-      <span><h3>${esc(pick2(KW.DICT[g.dictKey], lang))}</h3><p>${esc(teaser)}</p></span>
+      <span><h3>${esc((g.seo[lang] || g.seo.ru).h1 || pick2(KW.DICT[g.dictKey], lang))}</h3><p>${esc(teaser)}</p></span>
     </a>`;
-  }).join("");
+  }).join("")}</div>`;
+}
+
+// подписи блоков перелинковки
+const SEE_ALSO = {
+  ru: { guides: "Читайте также", allCities: "Аренда по городам Польши", otherCities: "Другие города", cityGuides: "Перед арендой пригодится", cities: "Города" },
+  ua: { guides: "Читайте також", allCities: "Оренда за містами Польщі", otherCities: "Інші міста", cityGuides: "Перед орендою знадобиться", cities: "Міста" },
+  by: { guides: "Чытайце таксама", allCities: "Арэнда па гарадах Польшчы", otherCities: "Іншыя гарады", cityGuides: "Перад арэндай спатрэбіцца", cities: "Гарады" },
+  pl: { guides: "Przeczytaj też", allCities: "Wynajem w miastach Polski", otherCities: "Inne miasta", cityGuides: "Przyda się przed wynajmem", cities: "Miasta" },
+  en: { guides: "Read next", allCities: "Renting by city in Poland", otherCities: "Other cities", cityGuides: "Useful before you rent", cities: "Cities" },
+};
+
+// koszty: калькулятор считает в браузере — для людей и поисковиков даём
+// статичный разбор статей расходов (факты те же, что в гайде по кауции)
+const KOSZTY_EXPLAIN = {
+  ru: { h: "Из чего складывается стоимость аренды", list: [
+      "<b>Czynsz najmu</b> — плата владельцу за саму квартиру. Именно эту сумму пишут в объявлении крупно.",
+      "<b>Czynsz administracyjny</b> — платёж управляющей компании или жилищному кооперативу: обслуживание дома, вывоз мусора, часто вода и отопление. Его нередко указывают мелко или как «+ opłaty» — уточняйте заранее.",
+      "<b>Media</b> — электричество, газ, интернет, иногда вода и отопление по счётчикам. Зимой счёт заметно выше.",
+      "<b>Kaucja</b> — возвратный залог, на практике один-два месячных платежа. По закону владелец возвращает его в течение месяца после выезда.",
+      "<b>Prowizja</b> — комиссия агентства, если квартиру сдаёт посредник. Чаще всего это 50–100% месячной аренды, иногда плюс VAT." ],
+    p: "При заезде обычно платят первый месяц, кауцию и комиссию, если она есть. Калькулятор выше считает эту сумму и реальный ежемесячный платёж — чтобы сравнивать объявления по полной цене, а не по цифре в заголовке." },
+  ua: { h: "З чого складається вартість оренди", list: [
+      "<b>Czynsz najmu</b> — плата власнику за саму квартиру. Саме цю суму пишуть в оголошенні великими цифрами.",
+      "<b>Czynsz administracyjny</b> — платіж керуючій компанії або житловому кооперативу: обслуговування будинку, вивіз сміття, часто вода й опалення. Його нерідко вказують дрібно або як «+ opłaty» — уточнюйте заздалегідь.",
+      "<b>Media</b> — електрика, газ, інтернет, іноді вода й опалення за лічильниками. Взимку рахунок помітно вищий.",
+      "<b>Kaucja</b> — заставу повертають, на практиці це один-два місячні платежі. За законом власник повертає її протягом місяця після виїзду.",
+      "<b>Prowizja</b> — комісія агентства, якщо квартиру здає посередник. Найчастіше це 50–100% місячної оренди, іноді плюс VAT." ],
+    p: "При заїзді зазвичай платять перший місяць, кауцію і комісію, якщо вона є. Калькулятор вище рахує цю суму і реальний щомісячний платіж — щоб порівнювати оголошення за повною ціною, а не за цифрою в заголовку." },
+  by: { h: "З чаго складаецца кошт арэнды", list: [
+      "<b>Czynsz najmu</b> — плата гаспадару за саму кватэру. Менавіта гэтую суму пішуць у аб'яве буйна.",
+      "<b>Czynsz administracyjny</b> — плацёж кіруючай кампаніі або жыллёваму кааператыву: абслугоўванне дома, вываз смецця, часта вада і ацяпленне. Яго нярэдка паказваюць дробна або як «+ opłaty» — удакладняйце загадзя.",
+      "<b>Media</b> — электрычнасць, газ, інтэрнэт, часам вада і ацяпленне па лічыльніках. Узімку рахунак прыкметна вышэйшы.",
+      "<b>Kaucja</b> — вяртальны заклад, на практыцы адзін-два месячныя плацяжы. Па законе гаспадар вяртае яго на працягу месяца пасля выезду.",
+      "<b>Prowizja</b> — камісія агенцтва, калі кватэру здае пасярэднік. Часцей за ўсё гэта 50–100% месячнай арэнды, часам плюс VAT." ],
+    p: "Пры заездзе звычайна плацяць першы месяц, кауцыю і камісію, калі яна ёсць. Калькулятар вышэй лічыць гэтую суму і рэальны штомесячны плацёж — каб параўноўваць аб'явы па поўнай цане, а не па лічбе ў загалоўку." },
+  pl: { h: "Z czego składa się koszt najmu", list: [
+      "<b>Czynsz najmu</b> — opłata dla właściciela za samo mieszkanie. To ta kwota, którą widać w ogłoszeniu największą czcionką.",
+      "<b>Czynsz administracyjny</b> — opłata dla zarządcy albo spółdzielni: utrzymanie budynku, wywóz śmieci, często woda i ogrzewanie. Bywa podana drobnym drukiem albo jako „+ opłaty” — dopytaj wcześniej.",
+      "<b>Media</b> — prąd, gaz, internet, czasem woda i ogrzewanie według liczników. Zimą rachunek jest wyraźnie wyższy.",
+      "<b>Kaucja</b> — zwrotne zabezpieczenie, w praktyce jeden-dwa miesięczne czynsze. Zgodnie z ustawą właściciel zwraca ją w ciągu miesiąca od opróżnienia lokalu.",
+      "<b>Prowizja</b> — wynagrodzenie biura, jeśli mieszkanie wynajmuje pośrednik. Najczęściej 50–100% miesięcznego czynszu, czasem plus VAT." ],
+    p: "Przy wprowadzce zwykle płacisz pierwszy miesiąc, kaucję i prowizję, jeśli jest. Kalkulator powyżej liczy tę kwotę i realny koszt miesięczny — żeby porównywać ogłoszenia po pełnej cenie, a nie po liczbie z tytułu." },
+  en: { h: "What renting really costs", list: [
+      "<b>Czynsz najmu</b> — the rent paid to the owner for the flat itself. This is the big number in the listing.",
+      "<b>Czynsz administracyjny</b> — the building fee paid to the management company or housing cooperative: maintenance, rubbish collection, often water and heating. It is often shown in small print or as “+ opłaty”, so ask up front.",
+      "<b>Media</b> — electricity, gas, internet, sometimes water and heating by meter. Bills are noticeably higher in winter.",
+      "<b>Kaucja</b> — a refundable deposit, in practice one or two months' rent. By law the owner returns it within a month after you move out.",
+      "<b>Prowizja</b> — the agency fee if a broker lets the flat. Usually 50–100% of one month's rent, sometimes plus VAT." ],
+    p: "On move-in you usually pay the first month, the deposit and the agency fee if there is one. The calculator above adds this up along with the real monthly cost, so you can compare listings by their full price rather than the number in the headline." },
+};
+function kosztyExplain(lang) {
+  const k = KOSZTY_EXPLAIN[lang] || KOSZTY_EXPLAIN.ru;
+  return `<div class="gsec" style="margin-top:12px"><h2 class="h2">${esc(k.h)}</h2>
+    <ul class="gl">${k.list.map((i) => `<li>${i}</li>`).join("")}</ul>
+    <p class="gp">${esc(k.p)}</p></div>`;
+}
+
+function guidesHubPage(meta) {
+  const lang = meta.code;
+  const hub = GUIDES_HUB[lang];
+  const suffix = "guides/";
+  const canonical = url(meta.path + suffix);
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "CollectionPage", "@id": canonical + "#page", url: canonical, name: hub.title, description: hub.desc, inLanguage: meta.hreflang, dateModified: BUILD_DATE },
+      ORG_NODE, WEBSITE_NODE,
+      { "@type": "CollectionPage", "@id": canonical + "#page", url: canonical, name: hub.title, description: hub.desc, inLanguage: meta.hreflang, dateModified: BUILD_DATE,
+        isPartOf: { "@id": SITE.domain + "/#website" },
+        mainEntity: { "@type": "ItemList", itemListElement: GUIDES.map((g, i) => ({
+          "@type": "ListItem", position: i + 1, url: url(meta.path + "guides/" + g.slug + "/"),
+          name: (g.seo[lang] || g.seo.ru).h1 || pick2(KW.DICT[g.dictKey], lang) })) } },
       { "@type": "BreadcrumbList", "@id": canonical + "#breadcrumb", itemListElement: [
         { "@type": "ListItem", position: 1, name: SITE.name, item: url(meta.path) },
         { "@type": "ListItem", position: 2, name: hub.h1, item: canonical },
@@ -1992,7 +2094,8 @@ function guidesHubPage(meta) {
     `<div class="crumb"><a href="${url(meta.path)}">${esc(SITE.name)}</a> / <span>${esc(hub.h1)}</span></div>
     <h1 class="art-h1">${esc(hub.h1)}</h1>
     <p class="art-lead">${esc(hub.lead)}</p>
-    <div class="grid2" style="margin-top:22px">${cards}</div>` +
+    <div style="margin-top:22px">${guideCards(meta, GUIDES)}</div>
+    <p style="margin-top:18px"><a href="${url(meta.path + "cities/")}" style="color:var(--link);font-weight:590">${esc(SEE_ALSO[lang].allCities)} →</a></p>` +
     chromeClose(chromeMeta);
 }
 
@@ -2016,22 +2119,29 @@ function cityPage(meta, slug) {
       <summary><span role="heading" aria-level="3">${esc(f.q)}</span></summary>
       <div class="faq-a">${esc(f.a)}</div>
     </details>`).join("");
+  const sa = SEE_ALSO[lang];
+  const otherCities = SITE.cities.filter((k) => k !== slug)
+    .map((k) => `<a class="chip" href="${url(meta.path + "cities/" + k + "/")}">${esc(CITY[k][lang])}</a>`).join("");
+  const cityGuides = GUIDES.filter((g) => ["kaucja", "umowa", "scam", "checklist"].includes(g.slug));
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [
+      ORG_NODE, WEBSITE_NODE,
       { "@type": "WebPage", "@id": canonical + "#webpage", url: canonical, name: title, description: desc,
-        inLanguage: meta.hreflang, dateModified: BUILD_DATE, about: { "@type": "City", name } },
+        inLanguage: meta.hreflang, dateModified: BUILD_DATE, about: { "@type": "City", name },
+        isPartOf: { "@id": SITE.domain + "/#website" }, breadcrumb: { "@id": canonical + "#breadcrumb" } },
       { "@type": "FAQPage", "@id": canonical + "#faq", inLanguage: meta.hreflang,
         mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
       { "@type": "BreadcrumbList", "@id": canonical + "#breadcrumb", itemListElement: [
         { "@type": "ListItem", position: 1, name: SITE.name, item: url(meta.path) },
-        { "@type": "ListItem", position: 2, name, item: canonical },
+        { "@type": "ListItem", position: 2, name: sa.cities, item: url(meta.path + "cities/") },
+        { "@type": "ListItem", position: 3, name, item: canonical },
       ] },
     ],
   });
   const chromeMeta = { ...meta, _suffix: suffix };
   return chromeOpen(chromeMeta, { title, desc, canonical, altHtml: altLinksAt(suffix), jsonLd }) +
-    `<div class="crumb"><a href="${url(meta.path)}">${esc(SITE.name)}</a> / <span>${esc(name)}</span></div>
+    `<div class="crumb"><a href="${url(meta.path)}">${esc(SITE.name)}</a> / <a href="${url(meta.path + "cities/")}">${esc(sa.cities)}</a> / <span>${esc(name)}</span></div>
     <h1 class="art-h1">${esc(h1)}</h1>
     <p class="art-lead">${esc(lead)}</p>
     <div class="art-cta"><a class="btn" href="${SITE.bot}" rel="noopener">${Icons.svg("send")} ${esc(C[lang].ctaPrimary)}</a></div>
@@ -2039,8 +2149,103 @@ function cityPage(meta, slug) {
     <h2 class="sec-h">${esc(seo.districts)}</h2>
     <div class="chips">${chips}</div>
     <h2 class="sec-h">${esc(seo.faqTitle)}</h2>
-    <div class="faq-list">${faqHtml}</div>` +
+    <div class="faq-list">${faqHtml}</div>
+    <h2 class="sec-h">${esc(sa.cityGuides)}</h2>
+    ${guideCards(meta, cityGuides)}
+    <h2 class="sec-h">${esc(sa.otherCities)}</h2>
+    <div class="chips">${otherCities}</div>` +
     chromeClose(chromeMeta);
+}
+
+// ── раздел «Города» (/cities/) — хаб, чтобы города не висели только на главной ──
+const CITIES_HUB = {
+  ru: { title: "Аренда квартир и комнат в городах Польши — Kwadrat PL",
+    desc: "Аренда жилья в 8 городах Польши: Варшава, Краков, Вроцлав, Гданьск, Познань, Лодзь, Закопане, Белосток. Особенности рынка, районы и свежие объявления в Telegram.",
+    h1: "Аренда жилья по городам Польши",
+    lead: "У каждого города свой рынок аренды: где-то решают студенты, где-то офисы и IT, где-то туристический сезон. Выберите город — на странице особенности местного рынка, районы и ответы на частые вопросы, а свежие объявления ждут в боте." },
+  ua: { title: "Оренда квартир і кімнат у містах Польщі — Kwadrat PL",
+    desc: "Оренда житла у 8 містах Польщі: Варшава, Краків, Вроцлав, Гданськ, Познань, Лодзь, Закопане, Білосток. Особливості ринку, райони та свіжі оголошення в Telegram.",
+    h1: "Оренда житла за містами Польщі",
+    lead: "У кожного міста свій ринок оренди: десь вирішують студенти, десь офіси й IT, десь туристичний сезон. Оберіть місто — на сторінці особливості місцевого ринку, райони й відповіді на часті запитання, а свіжі оголошення чекають у боті." },
+  by: { title: "Арэнда кватэр і пакояў у гарадах Польшчы — Kwadrat PL",
+    desc: "Арэнда жылля ў 8 гарадах Польшчы: Варшава, Кракаў, Уроцлаў, Гданьск, Познань, Лодзь, Закапанэ, Беласток. Асаблівасці рынку, раёны і свежыя аб'явы ў Telegram.",
+    h1: "Арэнда жылля па гарадах Польшчы",
+    lead: "У кожнага горада свой рынак арэнды: недзе вырашаюць студэнты, недзе офісы і IT, недзе турыстычны сезон. Выберыце горад — на старонцы асаблівасці мясцовага рынку, раёны і адказы на частыя пытанні, а свежыя аб'явы чакаюць у боце." },
+  pl: { title: "Wynajem mieszkań i pokoi w miastach Polski — Kwadrat PL",
+    desc: "Wynajem w 8 miastach Polski: Warszawa, Kraków, Wrocław, Gdańsk, Poznań, Łódź, Zakopane, Białystok. Specyfika rynku, dzielnice i świeże ogłoszenia w Telegramie.",
+    h1: "Wynajem mieszkań w miastach Polski",
+    lead: "Każde miasto ma swój rynek najmu: gdzieś rządzą studenci, gdzieś biura i IT, gdzieś sezon turystyczny. Wybierz miasto — znajdziesz tam specyfikę lokalnego rynku, dzielnice i odpowiedzi na częste pytania, a świeże ogłoszenia czekają w bocie." },
+  en: { title: "Flats and rooms for rent in Polish cities — Kwadrat PL",
+    desc: "Renting in 8 Polish cities: Warsaw, Kraków, Wrocław, Gdańsk, Poznań, Łódź, Zakopane, Białystok. Local market notes, districts and fresh listings on Telegram.",
+    h1: "Renting a home in Polish cities",
+    lead: "Every city has its own rental market: students drive some, offices and IT drive others, and in some it's the tourist season. Pick a city to see how the local market works, its districts and answers to common questions — fresh listings are waiting in the bot." },
+};
+
+function citiesHubPage(meta) {
+  const lang = meta.code;
+  const hub = CITIES_HUB[lang];
+  const suffix = "cities/";
+  const canonical = url(meta.path + suffix);
+  const firstSentence = (t) => (t.match(/^.*?[.!?](\s|$)/) || [t])[0].trim();
+  const cards = SITE.cities.map((k) => `<a class="hcard" href="${url(meta.path + "cities/" + k + "/")}">
+      <span class="ico-wrap">${icon("map-pin")}</span>
+      <span><h3>${esc(CITY[k][lang])}</h3><p>${esc(firstSentence(CITY_LEAD[k][lang]))}</p></span>
+    </a>`).join("");
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      ORG_NODE, WEBSITE_NODE,
+      { "@type": "CollectionPage", "@id": canonical + "#page", url: canonical, name: hub.title, description: hub.desc,
+        inLanguage: meta.hreflang, dateModified: BUILD_DATE, isPartOf: { "@id": SITE.domain + "/#website" },
+        mainEntity: { "@type": "ItemList", itemListElement: SITE.cities.map((k, i) => ({
+          "@type": "ListItem", position: i + 1, url: url(meta.path + "cities/" + k + "/"), name: CITY[k][lang] })) } },
+      { "@type": "BreadcrumbList", "@id": canonical + "#breadcrumb", itemListElement: [
+        { "@type": "ListItem", position: 1, name: SITE.name, item: url(meta.path) },
+        { "@type": "ListItem", position: 2, name: SEE_ALSO[lang].cities, item: canonical },
+      ] },
+    ],
+  });
+  const chromeMeta = { ...meta, _suffix: suffix };
+  return chromeOpen(chromeMeta, { title: hub.title, desc: hub.desc, canonical, altHtml: altLinksAt(suffix), jsonLd }) +
+    `<div class="crumb"><a href="${url(meta.path)}">${esc(SITE.name)}</a> / <span>${esc(SEE_ALSO[lang].cities)}</span></div>
+    <h1 class="art-h1">${esc(hub.h1)}</h1>
+    <p class="art-lead">${esc(hub.lead)}</p>
+    <div class="art-cta"><a class="btn" href="${SITE.bot}" rel="noopener">${Icons.svg("send")} ${esc(C[lang].ctaPrimary)}</a></div>
+    <div class="grid2">${cards}</div>
+    <h2 class="sec-h">${esc(SEE_ALSO[lang].cityGuides)}</h2>
+    ${guideCards(meta, GUIDES.filter((g) => ["kaucja", "umowa", "scam", "koszty"].includes(g.slug)))}` +
+    chromeClose(chromeMeta);
+}
+
+// ── 404: свой вместо стандартного Vercel, на всех языках сразу ──────────────
+function notFoundPage() {
+  const T = { ru: "Страница не найдена", ua: "Сторінку не знайдено", by: "Старонка не знойдзена", pl: "Nie znaleziono strony", en: "Page not found" };
+  const links = LANGS.map((l) => `<li><a href="${url(l.path)}">${esc(T[l.code])} — ${esc(SITE.name)} (${l.code.toUpperCase()})</a></li>`).join("");
+  return `<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 — ${esc(SITE.name)}</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<style>${CHROME_CSS}
+.nf{ padding:72px 0 }
+.nf h1{ font-size:clamp(28px,5vw,40px); font-weight:750; margin-bottom:12px }
+.nf ul{ list-style:none; padding:0; margin:22px 0 28px; display:grid; gap:10px }
+.nf li a{ color:var(--link); font-weight:590; display:inline-block; padding:6px 0 }
+</style>
+</head>
+<body>
+<main><div class="wrap nf">
+  <h1>404</h1>
+  <p class="art-lead">${LANGS.map((l) => esc(T[l.code])).join(" · ")}</p>
+  <ul>${links}</ul>
+  <a class="btn" href="${SITE.bot}" rel="noopener">${Icons.svg("send")} Telegram</a>
+</div></main>
+</body>
+</html>
+`;
 }
 
 // ── инструмент «Оценка локации» (Варшава + Краков) ──────────────────────────
@@ -2264,7 +2469,7 @@ function toolPage(meta, cityKey = "warszawa") {
   const suffix = cfg.slug;
   const other = TOOL_PAGES[cfg.other];
   const canonical = url(meta.path + suffix);
-  const title = `${t.title} | ${SITE.name}`;
+  const title = (t.title + " | " + SITE.name).length <= 60 ? `${t.title} | ${SITE.name}` : t.title;
   const L10N = toolL10n(lang);
   const faqHtml = t.faq.map((f, i) => `
     <details class="faq" id="faq-${i + 1}">
@@ -2506,9 +2711,9 @@ function llmsTxt() {
   const en = C.en;
   const guidesLines = GUIDES.map((g) => {
     const seo = g.seo.en;
-    return `- [${pick2(KW.DICT[g.dictKey], "en")}](${url("guides/" + g.slug + "/")}): ${seo.desc}`;
+    return `- [${seo.h1 || pick2(KW.DICT[g.dictKey], "en")}](${url("en/guides/" + g.slug + "/")}): ${seo.desc}`;
   }).join("\n");
-  const citiesLines = SITE.cities.map((slug) => `- [${CITY[slug].en}](${url("cities/" + slug + "/")}): ${CITY_LEAD[slug].en}`).join("\n");
+  const citiesLines = SITE.cities.map((slug) => `- [${CITY[slug].en}](${url("en/cities/" + slug + "/")}): ${CITY_LEAD[slug].en}`).join("\n");
   const faqLines = en.faq.map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n\n");
   return `# ${SITE.name}
 
@@ -2536,15 +2741,16 @@ ${citiesLines}
 ${faqLines}
 
 ## Free tools
-- [${TOOL.en.h1}](${url(TOOL_SLUG)}): ${TOOL.en.desc}
-- [${TOOL_KRK.en.h1}](${url(TOOL_KRK_SLUG)}): ${TOOL_KRK.en.desc}
+- [${TOOL.en.h1}](${url("en/" + TOOL_SLUG)}): ${TOOL.en.desc}
+- [${TOOL_KRK.en.h1}](${url("en/" + TOOL_KRK_SLUG)}): ${TOOL_KRK.en.desc}
 
 ## Links
-- Telegram bot: ${SITE.bot}
-- Website: ${url("")} (RU) · ${url("pl/")} (PL) · ${url("ua/")} (UA) · ${url("en/")} (EN)
-- Guides hub: ${url("guides/")}
-- Privacy policy: ${url("privacy/")}
-- Support the project: ${SITE.donate}
+- [Telegram bot @KwadratPLBot](${SITE.bot})
+- Website: [English](${url("en/")}) · [Polski](${url("pl/")}) · [Українська](${url("ua/")}) · [Беларуская](${url("by/")}) · [Русский](${url("")})
+- [Renter guides](${url("en/guides/")})
+- [Cities](${url("en/cities/")})
+- [Privacy policy](${url("en/privacy/")})
+- [Support the project](${SITE.donate})
 
 ## Last updated
 ${BUILD_DATE}
@@ -2573,6 +2779,10 @@ for (const meta of LANGS) {
     count += 1;
   }
 
+  const citiesDir = join(dir, "cities");
+  mkdirSync(citiesDir, { recursive: true });
+  writeFileSync(join(citiesDir, "index.html"), citiesHubPage(meta));
+  count += 1;
   for (const slug of SITE.cities) {
     const cDir = join(dir, "cities", slug);
     mkdirSync(cDir, { recursive: true });
@@ -2590,6 +2800,11 @@ for (const meta of LANGS) {
 // Leaflet для инструмента — синк из webapp/vendor (single source, без CDN)
 cpSync(join(__dirname, "..", "..", "webapp", "vendor", "leaflet"),
   join(OUT, "assets", "leaflet"), { recursive: true });
+// код виджета — отдельными файлами: на главной он грузится по клику, а не
+// висит ~900 словами JS в тексте страницы
+mkdirSync(join(OUT, "widget-code"), { recursive: true });
+for (const l of LANGS) writeFileSync(join(OUT, "widget-code", `kwadrat-widget-${l.code}.js`), widgetCodeFor(l.code));
+writeFileSync(join(OUT, "404.html"), notFoundPage());
 writeFileSync(join(OUT, "sitemap.xml"), sitemap());
 writeFileSync(join(OUT, "robots.txt"), robots);
 writeFileSync(join(OUT, "llms.txt"), llmsTxt());
