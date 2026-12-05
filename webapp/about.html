@@ -12,7 +12,7 @@
 <script src="i18n.js"></script>
 <script src="icons.js"></script>
 <style>
-  /* благодарность автору — кнопки в столбик (паттерн ISSA) */
+  /* поддержка проекта — кнопки в столбик */
   .donate-row{ display:flex; flex-direction:column; gap:10px }
   .donate-row .btn{ width:100% }
   a{ text-decoration:none }
@@ -71,34 +71,18 @@
     <p class="muted" style="font-size:var(--fs-sm); margin:0" data-i18n="statusD"></p>
   </div>
 
-  <!-- Об авторе + благодарность (паттерн ISSA Trainer) -->
+  <!-- Поддержать проект (звёзды Telegram) -->
   <div class="card" style="margin-top:var(--sp-4)">
     <div class="h2" data-i18n="authorT"></div>
     <div class="muted" style="font-size:var(--fs-sm); line-height:1.6; margin-bottom:10px" data-i18n="authorP1"></div>
-    <div class="muted" style="font-size:var(--fs-sm); line-height:1.6; margin-bottom:12px">
-      <span data-i18n="authorP2"></span>
-      <a href="https://t.me/ipostatos" target="_blank" rel="noopener"
-         style="color:var(--accent)"><span class="emi" data-icon="send"></span>@ipostatos</a>.
-    </div>
     <div class="donate-row">
       <a class="btn" href="#" id="btnStars">
         <span class="emi" data-icon="star"></span> <span data-i18n="donateStars"></span>
       </a>
       <div id="starsRow" class="hidden" style="display:flex; gap:8px"></div>
-      <a class="btn ghost" href="https://buymeacoffee.com/ipostatos" target="_blank" rel="noopener">
-        <span class="emi" data-icon="coffee"></span> <span data-i18n="donateCoffee"></span>
-      </a>
-      <a class="btn ghost" href="https://t.me/ipostatos" target="_blank" rel="noopener">
-        <span class="emi" data-icon="message-circle"></span> <span data-i18n="donateThanks"></span>
-      </a>
     </div>
   </div>
 
-  <!-- Другие проекты автора -->
-  <div class="card" style="margin-top:var(--sp-4)">
-    <div class="h2" id="botsT"></div>
-    <div id="botsList"></div>
-  </div>
 
   <a class="btn ghost" href="index.html" style="margin-top:var(--sp-4)" data-i18n="backHome"></a>
 
@@ -220,31 +204,6 @@ var GUIDE = {
     ]
   }
 };
-// другие проекты автора (имена не переводим, описания — по языку)
-var BOTS = {
-  title: { ru: "Другие проекты автора", pl: "Inne projekty autora", ua: "Інші проєкти автора",
-           by: "Іншыя праекты аўтара", en: "More projects by the author" },
-  items: [
-    { name: "ISSA Trainer", emoji: "⛵", url: "https://t.me/issa_test_bot",
-      d: { ru: "тренажёр яхтенной теории ISSA: билеты, разбор ошибок, прогресс",
-           pl: "trener teorii żeglarskiej ISSA: pytania, analiza błędów, postępy",
-           ua: "тренажер яхтової теорії ISSA: білети, розбір помилок, прогрес",
-           by: "трэнажор яхтавай тэорыі ISSA: білеты, разбор памылак, прагрэс",
-           en: "ISSA sailing theory trainer: questions, mistakes review, progress" } },
-    { name: "FlyGO", emoji: "✈️", url: "https://t.me/FlyPLBot",
-      d: { ru: "дешёвые перелёты из Польши: Ryanair, Wizz Air и умные склейки",
-           pl: "tanie loty z Polski: Ryanair, Wizz Air i sprytne przesiadki",
-           ua: "дешеві перельоти з Польщі: Ryanair, Wizz Air і розумні стикування",
-           by: "танныя пералёты з Польшчы: Ryanair, Wizz Air і разумныя стыкоўкі",
-           en: "cheap flights from Poland: Ryanair, Wizz Air and smart connections" } },
-    { name: "Общак", emoji: "💰", url: "https://t.me/ObshakPLbot",
-      d: { ru: "совместные расходы компании: чеки, AI-сканер, кто кому сколько",
-           pl: "wspólne wydatki ekipy: paragony, skaner AI, kto komu ile",
-           ua: "спільні витрати компанії: чеки, AI-сканер, хто кому скільки",
-           by: "супольныя выдаткі кампаніі: чэкі, AI-сканер, хто каму колькі",
-           en: "shared group expenses: receipts, AI scanner, who owes whom" } },
-  ],
-};
 
 (function renderGuide() {
   var L = I18N.lang;
@@ -255,14 +214,6 @@ var BOTS = {
   document.getElementById("howList").innerHTML =
     (GUIDE.how[L] || GUIDE.how.ru).map(function (s) { return "<li>" + s + "</li>"; }).join("");
 
-  document.getElementById("botsT").textContent = BOTS.title[L] || BOTS.title.ru;
-  document.getElementById("botsList").innerHTML = BOTS.items.map(function (b) {
-    return '<a class="row-card" href="' + b.url + '" target="_blank" rel="noopener" style="margin-bottom:8px">' +
-      '<div class="ic" style="font-size:22px">' + b.emoji + "</div>" +
-      '<div class="body"><div class="t" style="font-size:var(--fs-body)">' + b.name + "</div>" +
-      '<div class="d">' + (b.d[L] || b.d.ru) + "</div></div>" +
-      '<div class="chev">›</div></a>';
-  }).join("");
 
   // Stars: внутри Telegram — нативный платёж прямо в Mini App
   // (createInvoiceLink на бэке + Telegram.WebApp.openInvoice), без ухода

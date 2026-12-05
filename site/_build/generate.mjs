@@ -4,7 +4,7 @@
 // Запуск: node site/_build/generate.mjs  →  пишет site/index.html, site/pl|ua|en,
 // robots.txt, sitemap.xml. Контент правится здесь, потом перегенерировать.
 // ===========================================================================
-import { writeFileSync, mkdirSync, readFileSync, cpSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync, cpSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
@@ -21,6 +21,33 @@ const OUT = join(__dirname, "..");
 const WIDGET_CODE = readFileSync(join(__dirname, "..", "..", "widget", "kwadrat-widget.js"), "utf8");
 const SHOTS_VER = "2";   // bump при замене скриншотов (immutable-кэш)
 const BUILD_DATE = new Date().toISOString().slice(0, 10); // дата генерации = дата деплоя
+
+// ── цены по городам: сводка из бота (GET /api/stats/cities, только медианы) ──
+// При сборке берём свежую; нет сети / API лежит — последний снимок из
+// city-stats.json (в git), чтобы сборка в CI не падала и цены не пропадали.
+const STATS_URL = process.env.KW_STATS_URL || "https://kwadratpl-46-224-220-94.sslip.io/api/stats/cities";
+const STATS_SNAPSHOT = join(__dirname, "city-stats.json");
+const CITY_STATS = await (async () => {
+  try {
+    const r = await fetch(STATS_URL, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    if (!d || !d.cities || !Object.keys(d.cities).length) throw new Error("пустая сводка");
+    writeFileSync(STATS_SNAPSHOT, JSON.stringify(d, null, 1) + "\n");
+    console.log("цены: свежая сводка от", d.generated_at);
+    return d;
+  } catch (e) {
+    if (existsSync(STATS_SNAPSHOT)) {
+      const d = JSON.parse(readFileSync(STATS_SNAPSHOT, "utf8"));
+      console.log("цены: API недоступен (" + e.message + "), беру снимок от", d.generated_at);
+      return d;
+    }
+    console.log("цены: нет ни API, ни снимка — блок цен не выводим");
+    return { cities: {} };
+  }
+})();
+const STATS_DATE = CITY_STATS.generated_at ? String(CITY_STATS.generated_at).slice(0, 10) : null;
+const STATS_DATE_H = STATS_DATE ? STATS_DATE.split("-").reverse().join(".") : null; // 05.12.2026
 // дата первой публикации раздела «Полезное» в webapp (2026-07-13) — гайды на сайте
 // зеркалят тот же контент, отдельного трекинга per-гайд создания нет
 const GUIDE_PUBLISHED = "2026-07-13";
@@ -95,13 +122,6 @@ const WIDGET_STR = {
   },
 };
 // «кто за этим стоит» — трест-строка в футере (E-E-A-T)
-const OWNER_LINE = {
-  ru: "Независимый проект одного разработчика, не агентство. Вопросы и баги — в чат бота.",
-  ua: "Незалежний проєкт одного розробника, не агентство. Питання й баги — у чат бота.",
-  by: "Незалежны праект аднаго распрацоўшчыка, не агенцтва. Пытанні і памылкі — у чат бота.",
-  pl: "Niezależny projekt jednego dewelopera, nie agencja. Pytania i błędy — na czacie bota.",
-  en: "An independent one-developer project, not an agency. Questions and bugs — in the bot chat.",
-};
 const PRIVACY_LABEL = KW.DICT.privacyLink; // { ru, pl, ua, by, en }
 
 const FRAME = "// " + "=".repeat(75);
@@ -177,19 +197,11 @@ function widgetCodeFor(lang) {
 const SITE = {
   domain: "https://kwadratpl.pl",
   bot: "https://t.me/KwadratPLBot",
-  donate: "https://buymeacoffee.com/ipostatos",
+  donate: "https://t.me/KwadratPLBot?start=donate", // звёзды Telegram через бота
   name: "Kwadrat PL",
   cities: ["warszawa", "krakow", "wroclaw", "gdansk", "poznan", "lodz", "zakopane", "bialystok"],
-  // кросс-промо: другие боты автора (описание — в C[lang].botDesc[id])
-  bots: [
-    { id: "issa", name: "ISSA Trainer", url: "https://t.me/issa_test_bot", emoji: "⛵" },
-    { id: "flygo", name: "FlyGO", url: "https://t.me/FlyPLBot", emoji: "✈️" },
-    { id: "obshak", name: "Общак", url: "https://t.me/ObshakPLbot", emoji: "💰" },
-  ],
 };
 
-// стаканчик Buy Me a Coffee для донат-кнопки (инлайн, без внешних ассетов)
-const BMC_CUP = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M5.4 4.6h13.2l-.5 2.3H5.9l-.5-2.3Z" fill="#0D0C22"/><path d="M6.4 7.5h11.2l-1.4 11a2.4 2.4 0 0 1-2.38 2.1h-3.64a2.4 2.4 0 0 1-2.38-2.1l-1.4-11Z" fill="#fff" stroke="#0D0C22" stroke-width="1.3" stroke-linejoin="round"/><path d="M7.2 11c1.6.9 3.2-.6 4.8-.1 1.4.4 2.7.4 4.4-.3" stroke="#0D0C22" stroke-width="1.2" stroke-linecap="round"/><path d="M7.6 13.6c1.5.8 3-.5 4.5-.1 1.3.4 2.5.4 4-.2" stroke="#0D0C22" stroke-width="1.2" stroke-linecap="round"/></svg>`;
 
 // порядок = порядок в sitemap; ru — корень и x-default
 const LANGS = [
@@ -251,7 +263,7 @@ const C = {
     ctaPrimary: "Открыть бота в Telegram",
     ctaNote: "Без регистрации · 5 языков · внутри Telegram",
     donateText: "Kwadrat PL бесплатный и без рекламы. Донаты идут на оплату домена, сервера, AI-разбора и Google API.",
-    donateCta: "Поддержать проект ☕",
+    donateCta: "Поддержать проект ⭐",
     trust: ["Бесплатно", CLAIMS.ru.owner, `Свежие объявления ${CLAIMS.ru.fresh}`, "AI-разбор + анти-скам"],
     featuresTitle: "Почему Kwadrat PL",
     features: [
@@ -309,12 +321,6 @@ const C = {
     finalTitle: "Пусть дом найдётся!",
     finalLead: "Откройте Kwadrat PL и подпишитесь на свой поиск — новое жильё придёт само.",
     finalCta: "Открыть бота в Telegram",
-    otherBotsTitle: "Другие боты автора",
-    botDesc: {
-      issa: "Подготовка к лицензии шкипера (ISSA Inshore Skipper), SRC-радио и польским правам — тренажёр с интервальным повторением.",
-      flygo: "Дешёвые перелёты из Польши: Ryanair и Wizz Air, умные склейки маршрутов и уведомления о падении цен.",
-      obshak: "Совместные расходы компании без неловкости: AI-сканер чеков, «кто кому сколько» и расчёт в один тап.",
-    },
     footAbout: `Kwadrat PL — поиск аренды жилья в Польше на 5 языках: русский, украинский, белорусский, польский, английский. ${cap(CLAIMS.ru.nom)} в одном боте.`,
     footLang: "Язык",
     footRights: "Не является агентством недвижимости. Все объявления принадлежат их источникам.",
@@ -328,7 +334,7 @@ const C = {
     ctaPrimary: "Відкрити бота в Telegram",
     ctaNote: "Без реєстрації · 5 мов · всередині Telegram",
     donateText: "Kwadrat PL безкоштовний і без реклами. Донати йдуть на оплату домену, сервера, AI-розбору та Google API.",
-    donateCta: "Підтримати проєкт ☕",
+    donateCta: "Підтримати проєкт ⭐",
     trust: ["Безкоштовно", CLAIMS.ua.owner, `Свіжі оголошення ${CLAIMS.ua.fresh}`, "AI-розбір + анти-скам"],
     featuresTitle: "Чому Kwadrat PL",
     features: [
@@ -386,12 +392,6 @@ const C = {
     finalTitle: "Хай дім знайдеться!",
     finalLead: "Відкрийте Kwadrat PL і підпишіться на свій пошук — нове житло надійде саме.",
     finalCta: "Відкрити бота в Telegram",
-    otherBotsTitle: "Інші боти автора",
-    botDesc: {
-      issa: "Підготовка до ліцензії шкіпера (ISSA Inshore Skipper), SRC-радіо та польських прав — тренажер з інтервальним повторенням.",
-      flygo: "Дешеві перельоти з Польщі: Ryanair і Wizz Air, розумні стикування маршрутів і сповіщення про падіння цін.",
-      obshak: "Спільні витрати компанії без незручності: AI-сканер чеків, «хто кому скільки» і розрахунок в один тап.",
-    },
     footAbout: `Kwadrat PL — пошук оренди житла в Польщі 5 мовами: українська, російська, білоруська, польська, англійська. ${cap(CLAIMS.ua.nom)} в одному боті.`,
     footLang: "Мова",
     footRights: "Не є агентством нерухомості. Усі оголошення належать їхнім джерелам.",
@@ -405,7 +405,7 @@ const C = {
     ctaPrimary: "Otwórz bota w Telegramie",
     ctaNote: "Bez rejestracji · 5 języków · w Telegramie",
     donateText: "Kwadrat PL jest darmowy i bez reklam. Wpłaty pokrywają koszty domeny, serwera, analizy AI i Google API.",
-    donateCta: "Wesprzyj projekt ☕",
+    donateCta: "Wesprzyj projekt ⭐",
     trust: ["Za darmo", CLAIMS.pl.owner, `Świeże ogłoszenia ${CLAIMS.pl.fresh}`, "Analiza AI + anti-scam"],
     featuresTitle: "Dlaczego Kwadrat PL",
     features: [
@@ -463,12 +463,6 @@ const C = {
     finalTitle: "Niech dom się znajdzie!",
     finalLead: "Otwórz Kwadrat PL i zasubskrybuj swoje wyszukiwanie — nowe lokum przyjdzie samo.",
     finalCta: "Otwórz bota w Telegramie",
-    otherBotsTitle: "Inne boty autora",
-    botDesc: {
-      issa: "Przygotowanie do licencji sternika (ISSA Inshore Skipper), radia SRC i polskich patentów — trenażer z powtórkami interwałowymi.",
-      flygo: "Tanie loty z Polski: Ryanair i Wizz Air, sprytne łączenie tras i powiadomienia o spadkach cen.",
-      obshak: "Wspólne wydatki ekipy bez skrępowania: skaner paragonów AI, „kto komu ile” i rozliczenie jednym tapnięciem.",
-    },
     footAbout: `Kwadrat PL — wyszukiwanie mieszkań na wynajem w Polsce, 5 języków interfejsu. ${cap(CLAIMS.pl.nom)} w jednym bocie Telegram.`,
     footLang: "Język",
     footRights: "To nie jest agencja nieruchomości. Wszystkie ogłoszenia należą do ich źródeł.",
@@ -482,7 +476,7 @@ const C = {
     ctaPrimary: "Open the bot in Telegram",
     ctaNote: "No sign-up · 5 languages · inside Telegram",
     donateText: "Kwadrat PL is free and ad-free. Donations cover the domain, server, AI analysis and Google API costs.",
-    donateCta: "Support the project ☕",
+    donateCta: "Support the project ⭐",
     trust: ["Free", CLAIMS.en.owner, `Fresh listings ${CLAIMS.en.fresh}`, "AI breakdown + anti-scam"],
     featuresTitle: "Why Kwadrat PL",
     features: [
@@ -540,12 +534,6 @@ const C = {
     finalTitle: "May your home find you!",
     finalLead: "Open Kwadrat PL and subscribe to your search — the right place will come to you.",
     finalCta: "Open the bot in Telegram",
-    otherBotsTitle: "More bots by the author",
-    botDesc: {
-      issa: "Prep for the skipper licence (ISSA Inshore Skipper), SRC radio and Polish patents — a spaced-repetition trainer.",
-      flygo: "Cheap flights from Poland: Ryanair and Wizz Air, smart route combos and price-drop alerts.",
-      obshak: "Group expenses without the awkwardness: an AI receipt scanner, who-owes-whom and one-tap settling.",
-    },
     footAbout: `Kwadrat PL — finding rental homes in Poland, with a 5-language interface. ${cap(CLAIMS.en.nom)} in one Telegram bot.`,
     footLang: "Language",
     footRights: "Not a real-estate agency. All listings belong to their sources.",
@@ -559,7 +547,7 @@ const C = {
     ctaPrimary: "Адкрыць бота ў Telegram",
     ctaNote: "Без рэгістрацыі · 5 моў · унутры Telegram",
     donateText: "Kwadrat PL бясплатны і без рэкламы. Донаты ідуць на аплату дамена, сервера, AI-разбору і Google API.",
-    donateCta: "Падтрымаць праект ☕",
+    donateCta: "Падтрымаць праект ⭐",
     trust: ["Бясплатна", CLAIMS.by.owner, `Свежыя аб'явы ${CLAIMS.by.fresh}`, "AI-разбор + анты-скам"],
     featuresTitle: "Чаму Kwadrat PL",
     features: [
@@ -617,12 +605,6 @@ const C = {
     finalTitle: "Хай дом знойдзецца!",
     finalLead: "Адкрыйце Kwadrat PL і падпішыцеся на свой пошук — новае жыллё прыйдзе само.",
     finalCta: "Адкрыць бота ў Telegram",
-    otherBotsTitle: "Іншыя боты аўтара",
-    botDesc: {
-      issa: "Падрыхтоўка да ліцэнзіі шкіпера (ISSA Inshore Skipper), SRC-радыё і польскіх правоў — трэнажор з інтэрвальным паўтарэннем.",
-      flygo: "Танныя пералёты з Польшчы: Ryanair і Wizz Air, разумныя стыкоўкі маршрутаў і апавяшчэнні пра падзенне цэн.",
-      obshak: "Супольныя выдаткі кампаніі без няёмкасці: AI-сканер чэкаў, «хто каму колькі» і разлік у адзін тап.",
-    },
     footAbout: `Kwadrat PL — пошук арэнды жылля ў Польшчы на 5 мовах: руская, украінская, беларуская, польская, англійская. ${cap(CLAIMS.by.nom)} у адным боце.`,
     footLang: "Мова",
     footRights: "Не з'яўляецца агенцтвам нерухомасці. Усе аб'явы належаць іх крыніцам.",
@@ -953,26 +935,12 @@ a.chip:active{ transform:scale(.96); opacity:.75 }
 .final .btn:hover{ background:#f0f6fa }
 .final .btn:active{ box-shadow:0 2px 8px rgba(0,0,0,.18) }
 
-/* other bots */
-.bots{ display:grid; gap:10px; max-width:720px; margin:0 auto }
-.bot-card{ display:flex; align-items:center; gap:16px; background:var(--card);
-  border:.5px solid var(--border); border-radius:var(--radius-sm); padding:16px 18px;
-  box-shadow:var(--shadow); transition:transform .12s ease, opacity .12s ease; color:inherit }
-.bot-card:active{ transform:scale(.98); opacity:.8 }
-.bot-emoji{ font-size:30px; flex:0 0 auto; line-height:1 }
-.bot-body{ flex:1; display:flex; flex-direction:column; gap:3px; min-width:0 }
-.bot-name{ font-weight:600; font-size:16px }
-.bot-desc{ color:var(--muted); font-size:13.5px }
-.bot-arrow{ color:var(--muted); font-size:18px; flex:0 0 auto }
-
 /* donate */
 .donate .d-box{ max-width:720px; margin:0 auto; background:var(--card); border:.5px solid var(--border);
   border-radius:var(--radius-sm); padding:20px 24px; display:flex; flex-wrap:wrap; align-items:center;
   justify-content:center; text-align:center; gap:10px 18px }
 .donate p{ color:var(--muted); font-size:14.5px; margin:0 }
 .donate .d-h{ flex-basis:100%; font-size:16px; font-weight:600 }
-.btn.bmc{ background:#FFDD00; color:#0D0C22 }
-.btn.bmc:hover{ background:#ffd400 }
 
 /* footer */
 footer{ border-top:.5px solid var(--border); padding:40px 0; margin-top:20px }
@@ -1116,29 +1084,13 @@ footer{ border-top:.5px solid var(--border); padding:40px 0; margin-top:20px }
       </div>
     </div>
   </section>
-${SITE.bots && SITE.bots.length ? `
-  <section class="alt">
-    <div class="wrap">
-      <h2 class="sec-h">${esc(c.otherBotsTitle)}</h2>
-      <div class="bots">
-${SITE.bots.map((b) => `        <a class="bot-card" href="${b.url}" target="_blank" rel="noopener">
-          <span class="bot-emoji">${b.emoji}</span>
-          <span class="bot-body">
-            <span class="bot-name">${esc(b.name)}</span>
-            <span class="bot-desc">${esc((c.botDesc && c.botDesc[b.id]) || "")}</span>
-          </span>
-          <span class="bot-arrow" aria-hidden="true">→</span>
-        </a>`).join("\n")}
-      </div>
-    </div>
-  </section>` : ""}
 ${SITE.donate ? `
   <section class="donate">
     <div class="wrap">
       <div class="d-box">
-        <h2 class="d-h">${esc(c.donateCta.replace("☕", "").trim())}</h2>
+        <h2 class="d-h">${esc(c.donateCta.replace("⭐", "").trim())}</h2>
         <p>${esc(c.donateText)}</p>
-        <a class="btn sm bmc" href="${SITE.donate}" target="_blank" rel="noopener">${BMC_CUP} ${esc(c.donateCta.replace("☕", "").trim())}</a>
+        <a class="btn sm" href="${SITE.donate}" target="_blank" rel="noopener">${Icons.svg("star")} ${esc(c.donateCta.replace("⭐", "").trim())}</a>
       </div>
     </div>
   </section>` : ""}
@@ -1150,7 +1102,6 @@ ${SITE.donate ? `
       <div class="foot-about">
         <div class="brand"><img class="mark" src="/logo.webp" alt="" width="34" height="34"> ${esc(SITE.name)}</div>
         <p>${esc(c.footAbout)}</p>
-        <p style="margin-top:8px">${esc(OWNER_LINE[lang])}</p>
       </div>
       <div>
         <div style="font-weight:700;margin-bottom:10px">${esc(c.footLang)}</div>
@@ -1649,6 +1600,12 @@ main{ padding:32px 0 60px }
 .gtpl pre{ margin:0; padding:16px; white-space:pre-wrap; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; line-height:1.55 }
 .gtpl .btn{ margin:0 16px 16px }
 .foot-note{ color:var(--muted); font-size:13px; text-align:center; margin:26px 0 0 }
+.breakdown.rooms .row:last-child{ font-weight:inherit }
+.ptab{ width:100%; border-collapse:collapse; font-size:14.5px; font-variant-numeric:tabular-nums }
+.ptab th{ text-align:left; font-size:12px; color:var(--muted); font-weight:600; padding:6px 0; border-bottom:.5px solid var(--border) }
+.ptab td{ padding:9px 0; border-bottom:.5px solid var(--border) }
+.ptab tr:last-child td{ border-bottom:0 }
+.ptab .num{ text-align:right; padding-left:10px; white-space:nowrap }
 /* checklist — рядок Reminders-стиля: круглый чекбокс с галочкой вместо системного */
 .prog{ display:flex; align-items:center; gap:12px; margin-bottom:16px }
 .prog .meter{ flex:1; height:6px; border-radius:99px; background:var(--bg); overflow:hidden }
@@ -1773,7 +1730,6 @@ function chromeClose(meta) {
     <div class="foot-about">
       <div class="brand"><img class="mark" src="/logo.webp" alt="" width="34" height="34"> ${esc(SITE.name)}</div>
       <p>${esc(c.footAbout)}</p>
-      <p style="margin-top:8px">${esc(OWNER_LINE[meta.code])}</p>
     </div>
     <div>
       <div style="font-weight:700;margin-bottom:10px">${esc(c.footLang)}</div>
@@ -2100,6 +2056,80 @@ function guidesHubPage(meta) {
 }
 
 // ── городская страница ───────────────────────────────────────────────────────
+// подписи блока цен
+const PRICE_UI = {
+  ru: { title: "цены", h: (c) => `Цены на аренду ${c}`, month: "в месяц",
+    flat: (p, n, ppm) => `Квартиры: медиана ${p} в месяц по ${n} объявлениям${ppm ? `, ${ppm} за м²` : ""}.`,
+    room: (p, n) => `Комнаты: медиана ${p} по ${n} объявлениям.`,
+    byRooms: "Квартиры по числу комнат", rooms: { "1": "1 комната", "2": "2 комнаты", "3+": "3 и больше" },
+    byDist: "Квартиры по районам", th: ["Район", "Медиана", "zł/м²", "Объявлений"],
+    note: (d, calc) => `Данные на ${d}: публичные объявления, которые собрал бот. Цена — как в объявлении; czynsz administracyjny и счета часто платятся отдельно, полную сумму покажет ${calc}.`,
+    calc: "калькулятор заезда",
+    none: (c) => `Пока объявлений ${c} слишком мало, чтобы показать надёжную медиану. Свежие варианты — в боте.`,
+    faq: (d, c, f, r) => `По данным на ${d} медиана ${c}: ${f ? `квартира — ${f} в месяц` : ""}${f && r ? ", " : ""}${r ? `комната — ${r}` : ""}. ` },
+  ua: { title: "ціни", h: (c) => `Ціни на оренду ${c}`, month: "на місяць",
+    flat: (p, n, ppm) => `Квартири: медіана ${p} на місяць за ${n} оголошеннями${ppm ? `, ${ppm} за м²` : ""}.`,
+    room: (p, n) => `Кімнати: медіана ${p} за ${n} оголошеннями.`,
+    byRooms: "Квартири за кількістю кімнат", rooms: { "1": "1 кімната", "2": "2 кімнати", "3+": "3 і більше" },
+    byDist: "Квартири за районами", th: ["Район", "Медіана", "zł/м²", "Оголошень"],
+    note: (d, calc) => `Дані на ${d}: публічні оголошення, які зібрав бот. Ціна — як в оголошенні; czynsz administracyjny і рахунки часто сплачують окремо, повну суму покаже ${calc}.`,
+    calc: "калькулятор заїзду",
+    none: (c) => `Поки оголошень ${c} замало, щоб показати надійну медіану. Свіжі варіанти — у боті.`,
+    faq: (d, c, f, r) => `За даними на ${d} медіана ${c}: ${f ? `квартира — ${f} на місяць` : ""}${f && r ? ", " : ""}${r ? `кімната — ${r}` : ""}. ` },
+  by: { title: "цэны", h: (c) => `Цэны на арэнду ${c}`, month: "у месяц",
+    flat: (p, n, ppm) => `Кватэры: медыяна ${p} у месяц па ${n} аб'явах${ppm ? `, ${ppm} за м²` : ""}.`,
+    room: (p, n) => `Пакоі: медыяна ${p} па ${n} аб'явах.`,
+    byRooms: "Кватэры па колькасці пакояў", rooms: { "1": "1 пакой", "2": "2 пакоі", "3+": "3 і больш" },
+    byDist: "Кватэры па раёнах", th: ["Раён", "Медыяна", "zł/м²", "Аб'яў"],
+    note: (d, calc) => `Даныя на ${d}: публічныя аб'явы, якія сабраў бот. Цана — як у аб'яве; czynsz administracyjny і рахункі часта плацяць асобна, поўную суму пакажа ${calc}.`,
+    calc: "калькулятар пераезду",
+    none: (c) => `Пакуль аб'яў ${c} замала, каб паказаць надзейную медыяну. Свежыя варыянты — у боце.`,
+    faq: (d, c, f, r) => `Па даных на ${d} медыяна ${c}: ${f ? `кватэра — ${f} у месяц` : ""}${f && r ? ", " : ""}${r ? `пакой — ${r}` : ""}. ` },
+  pl: { title: "ceny", h: (c) => `Ceny najmu ${c}`, month: "miesięcznie",
+    flat: (p, n, ppm) => `Mieszkania: mediana ${p} miesięcznie z ${n} ogłoszeń${ppm ? `, ${ppm} za m²` : ""}.`,
+    room: (p, n) => `Pokoje: mediana ${p} z ${n} ogłoszeń.`,
+    byRooms: "Mieszkania według liczby pokoi", rooms: { "1": "1 pokój", "2": "2 pokoje", "3+": "3 i więcej" },
+    byDist: "Mieszkania według dzielnic", th: ["Dzielnica", "Mediana", "zł/m²", "Ogłoszeń"],
+    note: (d, calc) => `Dane na ${d}: publiczne ogłoszenia zebrane przez bota. Cena jak w ogłoszeniu; czynsz administracyjny i media często płaci się osobno, pełną kwotę pokaże ${calc}.`,
+    calc: "kalkulator wprowadzki",
+    none: (c) => `Na razie ogłoszeń ${c} jest za mało, by pokazać wiarygodną medianę. Świeże oferty czekają w bocie.`,
+    faq: (d, c, f, r) => `Według danych na ${d} mediana ${c}: ${f ? `mieszkanie — ${f} miesięcznie` : ""}${f && r ? ", " : ""}${r ? `pokój — ${r}` : ""}. ` },
+  en: { title: "prices", h: (c) => `Rent prices ${c}`, month: "a month",
+    flat: (p, n, ppm) => `Flats: median ${p} a month across ${n} listings${ppm ? `, ${ppm} per m²` : ""}.`,
+    room: (p, n) => `Rooms: median ${p} across ${n} listings.`,
+    byRooms: "Flats by number of rooms", rooms: { "1": "1 room", "2": "2 rooms", "3+": "3 or more" },
+    byDist: "Flats by district", th: ["District", "Median", "zł/m²", "Listings"],
+    note: (d, calc) => `Data as of ${d}: public listings collected by the bot. Prices are as listed; the building fee (czynsz administracyjny) and utilities are often paid separately — the ${calc} shows the full amount.`,
+    calc: "move-in calculator",
+    none: (c) => `There aren't enough listings ${c} yet to show a reliable median. Fresh options are in the bot.`,
+    faq: (d, c, f, r) => `As of ${d}, the median ${c} is ${f ? `${f} a month for a flat` : ""}${f && r ? " and " : ""}${r ? `${r} for a room` : ""}. ` },
+};
+const zl = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " zł";
+
+function cityPriceBlock(meta, slug, inCity) {
+  const lang = meta.code;
+  const P = PRICE_UI[lang];
+  const st = (CITY_STATS.cities || {})[slug];
+  const head = `<h2 class="sec-h">${esc(P.h(inCity))}</h2>`;
+  if (!st || !STATS_DATE) return head + `<p class="art-lead">${esc(P.none(inCity))}</p>`;
+  const f = st.long, r = st.room;
+  const lines = [];
+  if (f) lines.push(esc(P.flat(zl(f.price), f.n, f.ppm ? zl(f.ppm) : null)));
+  if (r) lines.push(esc(P.room(zl(r.price), r.n)));
+  let html = head + `<div class="gsec">${lines.map((l) => `<p class="gp">${l}</p>`).join("")}`;
+  const br = f && f.by_rooms ? Object.entries(f.by_rooms) : [];
+  if (br.length) html += `<h3 class="h2" style="margin-top:14px">${esc(P.byRooms)}</h3><div class="breakdown rooms">${br.map(([k, v]) =>
+    `<div class="row"><span>${esc(P.rooms[k] || k)} <span style="color:var(--muted)">· ${v.n}</span></span><b>${zl(v.price)}</b></div>`).join("")}</div>`;
+  html += `</div>`;
+  const dists = f && f.districts ? f.districts.slice(0, 10) : [];
+  if (dists.length) html += `<div class="gsec"><h3 class="h2">${esc(P.byDist)}</h3>
+    <table class="ptab"><thead><tr>${P.th.map((t, i) => `<th${i ? ' class="num"' : ""}>${esc(t)}</th>`).join("")}</tr></thead><tbody>${dists.map((d) =>
+      `<tr><td>${esc(d.name)}</td><td class="num">${zl(d.price)}</td><td class="num">${d.ppm ? zl(d.ppm).replace(" zł", "") : "—"}</td><td class="num">${d.n}</td></tr>`).join("")}</tbody></table></div>`;
+  const calc = `<a href="${url(meta.path + "guides/koszty/")}" style="color:var(--link)">${esc(P.calc)}</a>`;
+  html += `<p class="foot-note" style="text-align:left;margin-top:4px">${esc(P.note(STATS_DATE_H, "\u0000")).replace("\u0000", calc)}</p>`;
+  return html;
+}
+
 function cityPage(meta, slug) {
   const lang = meta.code;
   const suffix = `cities/${slug}/`;
@@ -2107,13 +2137,17 @@ function cityPage(meta, slug) {
   const inCity = CITY_IN[slug][lang];
   const name = CITY[slug][lang];
   const seo = CITY_SEO[lang];
-  const title = seo.title(inCity);
+  const st = (CITY_STATS.cities || {})[slug];
+  const title = st && STATS_DATE ? seo.title(inCity).replace(" — Kwadrat PL", `: ${PRICE_UI[lang].title} — Kwadrat PL`) : seo.title(inCity);
   const desc = seo.desc(inCity);
   const h1 = seo.h1(inCity);
   const lead = CITY_LEAD[slug][lang];
   const districts = CITY_DISTRICTS[slug].districts;
   const chips = districts.map((d) => `<span class="chip">${esc(d)}</span>`).join("");
   const faq = cityFaq(lang, inCity);
+  if (st && STATS_DATE && (st.long || st.room)) {
+    faq[0].a = PRICE_UI[lang].faq(STATS_DATE_H, inCity, st.long && zl(st.long.price), st.room && zl(st.room.price)) + faq[0].a;
+  }
   const faqHtml = faq.map((f, i) => `
     <details class="faq" id="faq-${i + 1}">
       <summary><span role="heading" aria-level="3">${esc(f.q)}</span></summary>
@@ -2146,6 +2180,7 @@ function cityPage(meta, slug) {
     <p class="art-lead">${esc(lead)}</p>
     <div class="art-cta"><a class="btn" href="${SITE.bot}" rel="noopener">${Icons.svg("send")} ${esc(C[lang].ctaPrimary)}</a></div>
     ${TOOL_PAGES[slug] ? `<p style="margin:-6px 0 20px">📍 <a href="${url(meta.path + TOOL_PAGES[slug].slug)}" style="color:var(--link)">${esc(TOOL_PAGES[slug].texts[lang].h1)}</a></p>` : ""}
+    ${cityPriceBlock(meta, slug, inCity)}
     <h2 class="sec-h">${esc(seo.districts)}</h2>
     <div class="chips">${chips}</div>
     <h2 class="sec-h">${esc(seo.faqTitle)}</h2>
